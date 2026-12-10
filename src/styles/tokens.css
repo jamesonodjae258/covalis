@@ -1,0 +1,127 @@
+:root {
+  --color-deep: #001d7c;
+  --color-dark: #0a1f86;
+  --color-reveal: #0a1438;
+  --color-navy: #0b2a8f;
+  --color-cobalt: #0b5cff;
+  --color-cobalt-hover: #0b2a8f;
+  --color-ice: #e5eef9;
+  --color-ice-alt: #e8eef9;
+  --color-white: #ffffff;
+  --color-muted-navy: rgba(11, 42, 143, 0.58);
+  --color-muted-white: rgba(255, 255, 255, 0.64);
+  --border-light: rgba(11, 42, 143, 0.14);
+  --border-dark: rgba(255, 255, 255, 0.22);
+
+  --font-sans: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 0.25rem;   /* 3px at 1440px */
+  --radius-md: 0.3125rem; /* 3.75px at 1440px */
+  --radius-lg: 0.375rem;  /* 4.5px at 1440px */
+
+  --gutter: 1.9rem;       /* ~22.8px at 1440px */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: clamp(8px, 0.833333vw, 20px);
+  background-color: var(--color-deep);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: auto;
+}
+
+body {
+  background-color: var(--color-white);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  line-height: 1.4;
+}
+
+::selection {
+  background-color: var(--color-cobalt);
+  color: var(--color-white);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-ice);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(11, 42, 143, 0.35);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-cobalt);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+a {
+  font-family: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 991px) {
+  html {
+    font-size: 16px;
+  }
+  :root {
+    --gutter: 1rem;
+    --radius-sm: 3px;
+    --radius-md: 4px;
+    --radius-lg: 4.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

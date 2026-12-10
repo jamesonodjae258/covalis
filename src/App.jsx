@@ -1,0 +1,1237 @@
+import React, { useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import {
+  RECALL_NOTICE,
+  NAV_LINKS,
+  CONSUMER_PRODUCTS,
+  GLANCE_METRICS,
+  RX_MEDICINES,
+  DOSAGE_FORMS,
+  PARTNER_TILES,
+  NEWS_ITEMS,
+  FAQ_CATEGORIES,
+} from './data/siteData.js';
+import {
+  CovalisWordmark,
+  GiantRevealWordmark,
+  ArrowRightIcon,
+  ArrowLeftIcon,
+  PlusIcon,
+  GridDotsIcon,
+  PartnerMark,
+} from './components/Icons.jsx';
+import { OceanShaderCanvas, RevealLiquidCanvas } from './components/OceanShaderCanvas.jsx';
+import { DosageFormsCanvas } from './components/DosageFormsCanvas.jsx';
+
+export default function App() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [headerLight, setHeaderLight] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [modalMode, setModalMode] = useState(null); // 'contact' | 'recall' | null
+  const [toastMsg, setToastMsg] = useState('');
+
+  const [flowProgress, setFlowProgress] = useState(0);
+  const [activeProductIdx, setActiveProductIdx] = useState(0);
+  const [productProgress, setProductProgress] = useState(0.28);
+  const [newsProgress, setNewsProgress] = useState(0.35);
+
+  const [openRxId, setOpenRxId] = useState(null);
+  const [activeFormIdx, setActiveFormIdx] = useState(0);
+  const [activeFaqCat, setActiveFaqCat] = useState('ABOUT');
+  const [openFaqIdx, setOpenFaqIdx] = useState(0);
+  const [enquirySent, setEnquirySent] = useState(false);
+
+  const flowRef = useRef(null);
+  const formsRef = useRef(null);
+  const productTrackRef = useRef(null);
+  const newsTrackRef = useRef(null);
+  const lenisRef = useRef(null);
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+  };
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    const id = setTimeout(() => setToastMsg(''), 2400);
+    return () => clearTimeout(id);
+  }, [toastMsg]);
+
+  const copyValue = (val) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(val).catch(() => {});
+    }
+    showToast(`COPIED: ${val}`);
+  };
+
+  const scrollToSection = (selector) => {
+    setDrawerOpen(false);
+    const el = document.querySelector(selector);
+    if (!el) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { duration: 1.1 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  // Lenis + Scroll-driven hero/ring & dosage form choreography
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.1,
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+
+    let rafId = 0;
+    const raf = (time) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled(y > 24);
+
+      // Update #flow sticky progress
+      if (flowRef.current) {
+        const rect = flowRef.current.getBoundingClientRect();
+        const scrollable = Math.max(1, rect.height - window.innerHeight);
+        const p = Math.min(1, Math.max(0, -rect.top / scrollable));
+        setFlowProgress(p);
+      }
+
+      // Update .forms sticky dosage step on desktop
+      if (formsRef.current && window.innerWidth > 991) {
+        const rect = formsRef.current.getBoundingClientRect();
+        const scrollable = Math.max(1, rect.height - window.innerHeight);
+        const p = Math.min(0.999, Math.max(0, -rect.top / scrollable));
+        const idx = Math.min(DOSAGE_FORMS.length - 1, Math.floor(p * DOSAGE_FORMS.length));
+        setActiveFormIdx(idx);
+      }
+
+      // Header light/dark wordmark detection
+      const darkSections = ['#flow', '#contact', '#footer', '#reveal'];
+      let onDark = false;
+      const probeY = 48;
+      for (const sel of darkSections) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= probeY && r.bottom >= probeY) {
+          onDark = true;
+          break;
+        }
+      }
+      setHeaderLight(!onDark);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  // Close drawer/modal on Escape
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setDrawerOpen(false);
+        setModalMode(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const handleTrackScroll = (ref, setProgress, count, setIndex) => {
+    const el = ref.current;
+    if (!el) return;
+    const max = Math.max(1, el.scrollWidth - el.clientWidth);
+    const ratio = Math.min(1, Math.max(0, el.scrollLeft / max));
+    setProgress(Math.max(0.18, ratio));
+    if (setIndex && count) {
+      const idx = Math.min(count - 1, Math.round(ratio * (count - 1)));
+      setIndex(idx);
+    }
+  };
+
+  const scrollTrackBy = (ref, dir) => {
+    const el = ref.current;
+    if (!el) return;
+    const step = el.clientWidth * 0.45 * dir;
+    el.scrollBy({ left: step, behavior: 'smooth' });
+  };
+
+  // Hero fade out vs. Ring fade in across #flow scroll progress
+  const heroOpacity = Math.max(0, 1 - flowProgress * 2.7);
+  const ringOpacity = Math.min(1, Math.max(0, (flowProgress - 0.16) * 2.4));
+  const ringRotate = flowProgress * 85;
+  const activeForm = DOSAGE_FORMS[activeFormIdx];
+  const illuminatedTicks = Math.round(((activeFormIdx + 1) / DOSAGE_FORMS.length) * 60);
+
+  return (
+    <div className="page">
+      {/* Top Announcement Strip */}
+      <div className={`nv-recall ${isScrolled ? 'is-hidden' : ''}`}>
+        <div className="nv-recall-left">
+          <span className="nv-recall-dot" />
+          <span className="nv-recall-desktop-badge">{RECALL_NOTICE.badgeDesktop}</span>
+          <span className="nv-recall-mobile-badge">{RECALL_NOTICE.badgeMobile}</span>
+        </div>
+        <div className="nv-recall-center">{RECALL_NOTICE.title}</div>
+        <button
+          type="button"
+          className="nv-recall-right mono"
+          onClick={() => setModalMode('recall')}
+        >
+          {RECALL_NOTICE.cta}
+        </button>
+      </div>
+
+      {/* Fixed Header */}
+      <header className={`top ${isScrolled ? 'is-scrolled' : ''} ${headerLight ? 'is-light' : ''}`}>
+        <a
+          href="#flow"
+          className="top-brand"
+          onClick={(e) => {
+            e.preventDefault();
+            scrollToSection('#flow');
+          }}
+        >
+          <CovalisWordmark compact />
+        </a>
+
+        <nav className="top-nav" aria-label="Primary navigation">
+          {NAV_LINKS.map((item) => (
+            <a
+              key={item.label}
+              href={item.href}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection(item.href);
+              }}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="top-actions">
+          <button
+            type="button"
+            className="btn-contact-nav"
+            onClick={() => {
+              setEnquirySent(false);
+              setModalMode('contact');
+            }}
+          >
+            Contact Us
+          </button>
+          <button
+            type="button"
+            className="btn-grid-menu"
+            aria-label="Open navigation menu"
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen(true)}
+          >
+            <GridDotsIcon />
+          </button>
+        </div>
+      </header>
+
+      {/* Full-screen Navigation Drawer */}
+      <div className={`mm ${drawerOpen ? 'is-open' : ''}`} role="dialog" aria-modal="true" aria-label="Site navigation">
+        <div className="mm-top">
+          <CovalisWordmark />
+          <button type="button" className="mm-close" onClick={() => setDrawerOpen(false)}>
+            Close
+          </button>
+        </div>
+
+        <div className="mm-grid">
+          <div className="mm-links">
+            {NAV_LINKS.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(item.href);
+                }}
+              >
+                <span>{item.label}</span>
+                <ArrowRightIcon size={24} />
+              </a>
+            ))}
+          </div>
+
+          <div className="mm-meta">
+            <div>
+              <span className="mono">HEADQUARTERS</span>
+              <strong>Suite 305, 10 Norbrik Drive, Bella Vista NSW 2153</strong>
+            </div>
+            <div>
+              <span className="mono">TRADE & MEDICAL DESK</span>
+              <strong>orders@covalis.com.au · 1800 004 290</strong>
+            </div>
+          </div>
+        </div>
+
+        <div className="mono" style={{ fontSize: '0.75rem', opacity: 0.65 }}>
+          COVALIS PHARMACEUTICALS AUSTRALASIA · TGA LICENSED SPONSOR
+        </div>
+      </div>
+
+      <main>
+        {/* SECTION 1: HERO + SCROLL OCEAN & SYSTEM RING */}
+        <section id="flow" ref={flowRef} className="flow">
+          <div className="flow-pin">
+            <div className="ring-stage" style={{ opacity: Math.max(0.15, ringOpacity) }}>
+              <OceanShaderCanvas progress={flowProgress} />
+
+              <div className="ring-wrap">
+                <svg className="ring-svg" viewBox="0 0 500 500" fill="none" aria-hidden="true">
+                  <g transform={`rotate(${ringRotate} 250 250)`}>
+                    <circle
+                      cx="250"
+                      cy="250"
+                      r="224"
+                      stroke="rgba(255,255,255,0.22)"
+                      strokeWidth="1"
+                      strokeDasharray="340 130"
+                    />
+                    <circle
+                      cx="250"
+                      cy="250"
+                      r="224"
+                      stroke="rgba(255,255,255,0.75)"
+                      strokeWidth="1.5"
+                      strokeDasharray="115 1295"
+                      strokeDashoffset="40"
+                    />
+                    <circle cx="250" cy="26" r="4.5" fill="#ffffff" />
+                    <circle cx="444" cy="362" r="4.5" fill="#ffffff" />
+                    <circle cx="56" cy="362" r="4.5" fill="#ffffff" />
+                  </g>
+                </svg>
+
+                <span className="ring-node is-top">01 RESEARCH &amp; DEVELOPMENT</span>
+                <span className="ring-node is-br">02 MANUFACTURING</span>
+                <span className="ring-node is-bl">03 COMMERCIALISATION</span>
+
+                <h2 className="ring-statement">
+                  We connect research, manufacturing and commercialisation to bring quality medicines within reach.
+                </h2>
+              </div>
+            </div>
+
+            <div
+              className="hero-stage"
+              style={{
+                opacity: heroOpacity,
+                pointerEvents: heroOpacity > 0.08 ? 'auto' : 'none',
+              }}
+            >
+              <div className="hero-media">
+                <img
+                  src="/images/hero-portrait.jpg"
+                  alt="Side-profile studio portrait holding a translucent blue softgel capsule"
+                />
+              </div>
+              <div className="hero-scrim" />
+
+              <div className="hero-content">
+                <h1 className="hero-h1">
+                  Bringing
+                  <br />
+                  Medicine Closer
+                </h1>
+
+                <button
+                  type="button"
+                  className="about-cta-card"
+                  onClick={() => scrollToSection('#glance')}
+                >
+                  <span>Learn About Us</span>
+                  <span className="about-arrow">
+                    <ArrowRightIcon size={18} />
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 2: CONSUMER HEALTHCARE PRODUCT CAROUSEL */}
+        <section id="portfolio" className="range">
+          <div className="range-head">
+            <div>
+              <p className="kicker">PORTFOLIO · CONSUMER HEALTHCARE</p>
+              <h2 className="section-h2">
+                Quality medicines.
+                <br />
+                Greater access.
+              </h2>
+            </div>
+
+            <div className="range-head-right">
+              <span className="slide-counter tabular">
+                {String(activeProductIdx + 1).padStart(2, '0')} /{' '}
+                {String(CONSUMER_PRODUCTS.length).padStart(2, '0')}
+              </span>
+
+              <button
+                type="button"
+                className="btn-cobalt"
+                onClick={() => scrollToSection('#prescription')}
+              >
+                <span>Explore Portfolio</span>
+                <ArrowRightIcon size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={productTrackRef}
+            className="track-viewport"
+            onScroll={() =>
+              handleTrackScroll(
+                productTrackRef,
+                setProductProgress,
+                CONSUMER_PRODUCTS.length,
+                setActiveProductIdx
+              )
+            }
+          >
+            <div className="track-row">
+              {CONSUMER_PRODUCTS.map((item) => (
+                <article key={item.id} className="product-card">
+                  <div className="product-media">
+                    <span className="product-tag">{item.tag}</span>
+                    <img src={item.image} alt={`${item.name} packaging`} loading="lazy" />
+                  </div>
+
+                  <div className="product-footer">
+                    <div>
+                      <h3 className="product-title">{item.name}</h3>
+                      <p className="product-sub">{item.subtitle}</p>
+                    </div>
+
+                    <div className="dose-list">
+                      {item.doses.map((d) => (
+                        <div key={`${item.id}-${d.active}`} className="dose-chip">
+                          <span className="dose-active">{d.active}</span>
+                          <span className="dose-strength tabular">{d.strength}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="carousel-controls">
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ transform: `scaleX(${productProgress})` }}
+              />
+            </div>
+
+            <div className="icon-square-group">
+              <button
+                type="button"
+                className="btn-square"
+                aria-label="Previous products"
+                onClick={() => scrollTrackBy(productTrackRef, -1)}
+              >
+                <ArrowLeftIcon size={15} />
+              </button>
+              <button
+                type="button"
+                className="btn-square"
+                aria-label="Next products"
+                onClick={() => scrollTrackBy(productTrackRef, 1)}
+              >
+                <ArrowRightIcon size={15} />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3: COVALIS IN NUMBERS */}
+        <section id="glance" className="fig">
+          <div className="fig-in">
+            <div className="fig-photo">
+              <img
+                src="/images/lab-microscope.jpg"
+                alt="Pharmaceutical quality control scientist inspecting samples at a microscope"
+                loading="lazy"
+              />
+            </div>
+
+            <div className="fig-right">
+              <div className="fig-grid">
+                {GLANCE_METRICS.map((m) => (
+                  <div key={m.label} className="fig-cell">
+                    <span className="fig-num tabular">{m.value}</span>
+                    <span className="fig-label">{m.label}</span>
+                  </div>
+                ))}
+              </div>
+
+              <p className="fig-summary">
+                Since 2003, Covalis has supplied affordable, TGA-compliant prescription generics and
+                everyday consumer healthcare medicines to pharmacies, hospitals, and major grocery
+                retailers across Australia.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4: PRESCRIPTION MEDICINES */}
+        <section id="prescription" className="rx">
+          <div className="rx-top">
+            <div>
+              <p className="kicker">OUR PORTFOLIO · PRESCRIPTION</p>
+              <h2 className="section-h2">
+                Prescription
+                <br />
+                Medicines
+              </h2>
+            </div>
+
+            <div className="rx-count-box">
+              <span className="rx-count-num tabular">21</span>
+              <span className="rx-count-caption">
+                Prescription medicines for pharmacists and healthcare professionals
+              </span>
+            </div>
+          </div>
+
+          <div className="rx-table">
+            <div className="rx-head-row">
+              <span>PRODUCT</span>
+              <span>ACTIVE INGREDIENT</span>
+              <span>STRENGTH</span>
+              <span>FORM</span>
+              <span />
+            </div>
+
+            {RX_MEDICINES.map((rx) => {
+              const isOpen = openRxId === rx.id;
+              return (
+                <div key={rx.id} className={`rx-item ${isOpen ? 'is-open' : ''}`}>
+                  <button
+                    type="button"
+                    className="rx-row-btn"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenRxId(isOpen ? null : rx.id)}
+                  >
+                    <span className="rx-prod">{rx.product}</span>
+                    <span className="rx-active-col">{rx.active}</span>
+                    <span className="rx-strengths">
+                      {rx.strengths.map((s) => (
+                        <span key={s} className="rx-pill tabular">
+                          {s}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="rx-form-col">{rx.form}</span>
+                    <PlusIcon className="rx-plus" />
+                  </button>
+
+                  <div className="rx-drawer">
+                    <div className="rx-drawer-inner">
+                      <div className="rx-drawer-content">
+                        <div className="rx-meta-chips">
+                          <div className="rx-meta-item">
+                            <small>PACK SIZE</small>
+                            <span>{rx.packSize}</span>
+                          </div>
+                          <div className="rx-meta-item">
+                            <small>REFERENCE BRAND</small>
+                            <span>{rx.reference}</span>
+                          </div>
+                          <div className="rx-meta-item">
+                            <small>SCHEDULE</small>
+                            <span>{rx.schedule}</span>
+                          </div>
+                        </div>
+
+                        <div className="rx-pdf-links">
+                          <button
+                            type="button"
+                            className="rx-doc-btn"
+                            onClick={() =>
+                              showToast(`PRODUCT INFORMATION (${rx.product.toUpperCase()}) REQUESTED`)
+                            }
+                          >
+                            Product Information ↗
+                          </button>
+                          <button
+                            type="button"
+                            className="rx-doc-btn"
+                            onClick={() =>
+                              showToast(
+                                `CONSUMER MEDICINE INFO (${rx.product.toUpperCase()}) REQUESTED`
+                              )
+                            }
+                          >
+                            Consumer Medicine Info ↗
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="rx-foot">
+            <div className="trade-copy">
+              <span className="mono" style={{ color: 'var(--color-muted-navy)' }}>
+                TRADE ORDERS
+              </span>
+              <button type="button" onClick={() => copyValue('orders@covalis.com.au')}>
+                orders@covalis.com.au
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="btn-cobalt"
+              onClick={() => {
+                setEnquirySent(false);
+                setModalMode('contact');
+              }}
+            >
+              <span>View full catalogue</span>
+              <ArrowRightIcon size={16} />
+            </button>
+          </div>
+        </section>
+
+        {/* SECTION 5: DOSAGE FORMS 3D SHOWCASE */}
+        <section ref={formsRef} className="forms">
+          <div className="forms-stick">
+            <div className="forms-nav">
+              {DOSAGE_FORMS.map((f, idx) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`form-tab ${activeFormIdx === idx ? 'is-active' : ''}`}
+                  onClick={() => setActiveFormIdx(idx)}
+                >
+                  <span className="form-tab-code tabular">{f.code}</span>
+                  <span className="form-tab-name">{f.name}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="forms-center">
+              <svg className="dial-svg" viewBox="0 0 400 400" aria-hidden="true">
+                {Array.from({ length: 60 }).map((_, i) => {
+                  const angle = (i / 60) * Math.PI * 2 - Math.PI / 2;
+                  const r1 = 174;
+                  const r2 = i % 5 === 0 ? 192 : 186;
+                  const x1 = 200 + Math.cos(angle) * r1;
+                  const y1 = 200 + Math.sin(angle) * r1;
+                  const x2 = 200 + Math.cos(angle) * r2;
+                  const y2 = 200 + Math.sin(angle) * r2;
+                  const active = i < illuminatedTicks;
+                  return (
+                    <line
+                      key={i}
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={active ? '#0b5cff' : 'rgba(11, 42, 143, 0.16)'}
+                      strokeWidth={i % 5 === 0 ? 2 : 1.25}
+                      strokeLinecap="round"
+                    />
+                  );
+                })}
+              </svg>
+              <DosageFormsCanvas activeIndex={activeFormIdx} />
+            </div>
+
+            <div className="forms-detail">
+              <span className="forms-counter tabular">
+                {String(activeFormIdx + 1).padStart(2, '0')} /{' '}
+                {String(DOSAGE_FORMS.length).padStart(2, '0')}
+              </span>
+              <p className="forms-desc">{activeForm.description}</p>
+              <p className="forms-examples">{activeForm.examples}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 6: RETAIL PARTNERS BENTO GRID */}
+        <section id="partners" className="ptn">
+          <div className="ptn-head">
+            <h2 className="ptn-h2">
+              The partner of choice for large grocery retailers.
+            </h2>
+          </div>
+
+          <div className="ptn-grid">
+            {PARTNER_TILES.map((tile) => (
+              <div
+                key={tile.id}
+                className="ptn-tile"
+                style={{ gridColumn: tile.col, gridRow: tile.row }}
+              >
+                <div className="ptn-logo-box">
+                  <PartnerMark id={tile.id} />
+                </div>
+                <span className="ptn-label">{tile.mono}</span>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              className="ptn-cta"
+              onClick={() => {
+                setEnquirySent(false);
+                setModalMode('contact');
+              }}
+            >
+              <span className="mono" style={{ fontSize: '0.75rem', opacity: 0.88 }}>
+                GROCERY · PHARMACY · INDUSTRY
+              </span>
+              <div className="ptn-cta-bottom">
+                <span>All Partners</span>
+                <ArrowRightIcon size={18} />
+              </div>
+            </button>
+          </div>
+        </section>
+
+        {/* SECTION 7: INFORMATION & SUPPORT */}
+        <section id="support" className="help">
+          <p className="kicker">INFORMATION · SUPPORT</p>
+          <div className="help-grid">
+            <article className="help-card">
+              <div>
+                <h3 className="help-h3">For Patients</h3>
+                <p className="help-intro">
+                  Clear dosage guidance, Consumer Medicine Information leaflets, and 24/7 safety
+                  reporting for everyday care.
+                </p>
+              </div>
+
+              <div>
+                <div className="help-links">
+                  <button
+                    type="button"
+                    className="help-link-row"
+                    style={{ width: '100%' }}
+                    onClick={() => scrollToSection('#prescription')}
+                  >
+                    <span>Medicine Information</span>
+                    <ArrowRightIcon size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="help-link-row"
+                    style={{ width: '100%' }}
+                    onClick={() => {
+                      setEnquirySent(false);
+                      setModalMode('contact');
+                    }}
+                  >
+                    <span>Report an adverse event</span>
+                    <ArrowRightIcon size={20} />
+                  </button>
+                </div>
+
+                <div className="help-card-foot">
+                  <span>ADVERSE EVENTS</span>
+                  <button type="button" onClick={() => copyValue('1800 004 290')}>
+                    1800 004 290
+                  </button>
+                  <button type="button" onClick={() => copyValue('pv@covalis.com.au')}>
+                    pv@covalis.com.au
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article className="help-card is-dark">
+              <div>
+                <h3 className="help-h3">
+                  For Healthcare
+                  <br />
+                  Professionals
+                </h3>
+                <p className="help-intro">
+                  Direct clinical dossiers, bioequivalence data, and wholesale trade ordering for
+                  community pharmacies and hospital buyers.
+                </p>
+              </div>
+
+              <div>
+                <div className="help-links">
+                  <button
+                    type="button"
+                    className="help-link-row"
+                    style={{ width: '100%' }}
+                    onClick={() => scrollToSection('#prescription')}
+                  >
+                    <span>Prescription Catalogue</span>
+                    <ArrowRightIcon size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="help-link-row"
+                    style={{ width: '100%' }}
+                    onClick={() => {
+                      setEnquirySent(false);
+                      setModalMode('contact');
+                    }}
+                  >
+                    <span>Medical Information</span>
+                    <ArrowRightIcon size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="help-link-row"
+                    style={{ width: '100%' }}
+                    onClick={() => copyValue('orders@covalis.com.au')}
+                  >
+                    <span>Trade Orders</span>
+                    <ArrowRightIcon size={20} />
+                  </button>
+                </div>
+
+                <div className="help-card-foot">
+                  <span>MEDICAL DESK</span>
+                  <button type="button" onClick={() => copyValue('1800 004 290')}>
+                    1800 004 290
+                  </button>
+                  <button type="button" onClick={() => copyValue('medinfo@covalis.com.au')}>
+                    medinfo@covalis.com.au
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* SECTION 8: LATEST NEWS CAROUSEL */}
+        <section id="news" className="news">
+          <div className="news-head">
+            <div className="news-title-row">
+              <h2 className="news-h2">Latest News</h2>
+              <button
+                type="button"
+                className="news-view-all"
+                onClick={() => scrollTrackBy(newsTrackRef, 1)}
+              >
+                View All
+              </button>
+            </div>
+
+            <div className="icon-square-group">
+              <button
+                type="button"
+                className="btn-square"
+                aria-label="Previous news"
+                onClick={() => scrollTrackBy(newsTrackRef, -1)}
+              >
+                <ArrowLeftIcon size={15} />
+              </button>
+              <button
+                type="button"
+                className="btn-square"
+                aria-label="Next news"
+                onClick={() => scrollTrackBy(newsTrackRef, 1)}
+              >
+                <ArrowRightIcon size={15} />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={newsTrackRef}
+            className="track-viewport"
+            onScroll={() => handleTrackScroll(newsTrackRef, setNewsProgress)}
+          >
+            <div className="track-row">
+              {NEWS_ITEMS.map((item) => (
+                <article key={item.id} className="news-card">
+                  <div className="news-thumb">
+                    <img src={item.image} alt={item.title} loading="lazy" />
+                  </div>
+                  <p className="news-meta tabular">
+                    {item.date} · {item.category}
+                  </p>
+                  <h3 className="news-headline">{item.title}</h3>
+                </article>
+              ))}
+
+              <button
+                type="button"
+                className="news-all-card"
+                onClick={() => showToast('OPENING FULL NEWS ARCHIVE')}
+              >
+                <span className="mono" style={{ fontSize: '0.78rem', opacity: 0.85 }}>
+                  PRESS &amp; INSIGHTS
+                </span>
+                <div className="ptn-cta-bottom">
+                  <span>All news</span>
+                  <ArrowRightIcon size={18} />
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div className="carousel-controls">
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ transform: `scaleX(${newsProgress})` }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 9: FAQS */}
+        <section id="faq" className="faq">
+          <div className="faq-grid">
+            <div>
+              <h2 className="section-h2">FAQs</h2>
+              <p className="faq-sub">
+                Find answers about Covalis, our manufacturing approach, and the medicines we bring
+                to market.
+              </p>
+            </div>
+
+            <div>
+              <div className="faq-tabs" role="tablist" aria-label="FAQ categories">
+                {Object.keys(FAQ_CATEGORIES).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeFaqCat === cat}
+                    className={`faq-tab ${activeFaqCat === cat ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setActiveFaqCat(cat);
+                      setOpenFaqIdx(0);
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="faq-list">
+                {FAQ_CATEGORIES[activeFaqCat].map((item, idx) => {
+                  const isOpen = openFaqIdx === idx;
+                  return (
+                    <div key={item.q} className={`faq-item ${isOpen ? 'is-open' : ''}`}>
+                      <button
+                        type="button"
+                        className="faq-q-btn"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
+                      >
+                        <span>{item.q}</span>
+                        <PlusIcon className="rx-plus" />
+                      </button>
+
+                      <div className="faq-ans-wrap">
+                        <div className="faq-ans-inner">
+                          <p className="faq-ans">{item.a}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 10: PRE-FOOTER CONTACT CTA */}
+        <section id="contact" className="pf-cta">
+          <div className="pf-bg">
+            <img
+              src="/images/lab-microscope.jpg"
+              alt="Covalis pharmaceutical researcher working inside clinical laboratory"
+              loading="lazy"
+            />
+          </div>
+          <div className="pf-scrim" />
+
+          <div className="pf-inner">
+            <h2 className="pf-h2">
+              Together, We Bring
+              <br />
+              Medicine Closer
+            </h2>
+
+            <div className="pf-bottom">
+              <p className="pf-copy">
+                Connect with Covalis to explore commercial retail partnerships, prescription
+                supply agreements, and licensed dossier opportunities.
+              </p>
+
+              <button
+                type="button"
+                className="about-cta-card"
+                onClick={() => {
+                  setEnquirySent(false);
+                  setModalMode('contact');
+                }}
+              >
+                <span>Work with Us</span>
+                <span className="about-arrow">
+                  <ArrowRightIcon size={18} />
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* SECTION 11: FOOTER */}
+      <footer id="footer" className="foot">
+        <div className="foot-top">
+          <div>
+            <CovalisWordmark />
+          </div>
+
+          <div>
+            <p className="foot-col-title">EXPLORE</p>
+            <div className="foot-links">
+              {NAV_LINKS.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(item.href);
+                  }}
+                >
+                  {item.label}
+                </a>
+              ))}
+              <a
+                href="#faq"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('#faq');
+                }}
+              >
+                FAQ
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <p className="foot-col-title">LEGAL</p>
+            <div className="foot-links">
+              <button type="button" onClick={() => showToast('PRIVACY POLICY PREVIEW')}>
+                Privacy Policy
+              </button>
+              <button type="button" onClick={() => showToast('TERMS OF USE PREVIEW')}>
+                Terms of Use
+              </button>
+              <button type="button" onClick={() => showToast('COOKIE POLICY PREVIEW')}>
+                Cookie Policy
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p className="foot-col-title">CONTACT</p>
+            <div className="foot-links">
+              <button
+                type="button"
+                onClick={() => {
+                  setEnquirySent(false);
+                  setModalMode('contact');
+                }}
+              >
+                Contact
+              </button>
+              <button type="button" onClick={() => copyValue('info@covalis.com.au')}>
+                info@covalis.com.au
+              </button>
+              <button type="button" onClick={() => copyValue('1800 004 290')}>
+                1800 004 290
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="foot-mid">
+          <div>
+            <p className="foot-desc">
+              Covalis Pharmaceuticals Australasia is dedicated to delivering accessible,
+              high-standard medicines across community pharmacies, hospitals, and national retail
+              partners.
+            </p>
+            <a
+              href="#footer"
+              className="foot-social"
+              onClick={(e) => {
+                e.preventDefault();
+                showToast('LINKEDIN: @COVALIS-PHARMA');
+              }}
+            >
+              <span className="foot-li-badge">in</span>
+              <span>covalispharmaceuticals</span>
+            </a>
+          </div>
+
+          <div>
+            <p className="foot-col-title">FIND US</p>
+            <p className="foot-address">
+              Suite 305, 10 Norbrik Drive
+              <br />
+              Bella Vista, NSW Australia, 2153
+            </p>
+          </div>
+        </div>
+
+        <div className="foot-base">
+          <span>© 2026 COVALIS PHARMACEUTICALS AUSTRALASIA.</span>
+          <span>ALL RIGHTS RESERVED.</span>
+          <button
+            type="button"
+            style={{ textAlign: 'left' }}
+            onClick={() => showToast('COOKIE PREFERENCES SAVED')}
+          >
+            MANAGE COOKIES
+          </button>
+          <span>CLINICAL ARCHITECTURE SYSTEM</span>
+        </div>
+      </footer>
+
+      {/* REVEAL OUTRO */}
+      <section id="reveal" className="reveal" aria-label="Covalis brand reveal">
+        <RevealLiquidCanvas />
+        <div className="reveal-scrim" />
+        <GiantRevealWordmark />
+      </section>
+
+      {/* CONTACT / RECALL MODAL */}
+      {modalMode && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setModalMode(null)}
+        >
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">
+                {modalMode === 'recall' ? 'Product Recall Notice' : 'Partner & Trade Enquiry'}
+              </h3>
+              <button
+                type="button"
+                className="btn-square"
+                aria-label="Close modal"
+                onClick={() => setModalMode(null)}
+              >
+                <span style={{ transform: 'rotate(45deg)', display: 'inline-flex' }}>
+                  <PlusIcon size={16} />
+                </span>
+              </button>
+            </div>
+
+            {modalMode === 'recall' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <p className="mono" style={{ fontSize: '0.78rem', color: 'var(--color-cobalt)' }}>
+                  BATCH SAFETY ADVISORY · SYNTHETIC DEMO NOTICE
+                </p>
+                <p style={{ lineHeight: 1.55 }}>
+                  This precautionary batch recall covers select packs of{' '}
+                  <strong>{RECALL_NOTICE.title}</strong> due to a blister foil print legibility
+                  variance. No formulation efficacy issues have been identified.
+                </p>
+                <p style={{ lineHeight: 1.55, color: 'var(--color-muted-navy)' }}>
+                  Patients and pharmacists may contact our 24/7 Medical Information line on{' '}
+                  <strong>1800 004 290</strong> for replacement batch guidance.
+                </p>
+              </div>
+            ) : enquirySent ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <p style={{ fontSize: '1.2rem', fontWeight: 500 }}>
+                  Enquiry logged for review.
+                </p>
+                <p style={{ color: 'var(--color-muted-navy)', lineHeight: 1.55 }}>
+                  Our Bella Vista commercial &amp; medical affairs desk responds to trade and
+                  clinical enquiries within one business day.
+                </p>
+                <button
+                  type="button"
+                  className="btn-cobalt"
+                  onClick={() => setModalMode(null)}
+                >
+                  <span>Return to page</span>
+                  <ArrowRightIcon size={16} />
+                </button>
+              </div>
+            ) : (
+              <form
+                style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setEnquirySent(true);
+                }}
+              >
+                <div className="modal-field">
+                  <label htmlFor="enq-name">FULL NAME / ORGANISATION</label>
+                  <input id="enq-name" type="text" required placeholder="Dr. Maya Patel · Metro Care" />
+                </div>
+                <div className="modal-field">
+                  <label htmlFor="enq-email">WORK EMAIL</label>
+                  <input id="enq-email" type="email" required placeholder="buyer@organisation.com.au" />
+                </div>
+                <div className="modal-field">
+                  <label htmlFor="enq-type">ENQUIRY TYPE</label>
+                  <select id="enq-type" defaultValue="Retail & Grocery Partnership">
+                    <option>Retail &amp; Grocery Partnership</option>
+                    <option>Hospital &amp; Pharmacy Trade Orders</option>
+                    <option>Medical Information / Pharmacovigilance</option>
+                    <option>Dossier Licensing</option>
+                  </select>
+                </div>
+                <div className="modal-field">
+                  <label htmlFor="enq-msg">MESSAGE</label>
+                  <textarea id="enq-msg" rows="3" required placeholder="Share SKU volume, pack requirements, or query..." />
+                </div>
+                <button type="submit" className="btn-cobalt">
+                  <span>Submit Enquiry</span>
+                  <ArrowRightIcon size={16} />
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {toastMsg && (
+        <div className="toast" role="status" aria-live="polite">
+          {toastMsg}
+        </div>
+      )}
+    </div>
+  );
+}
