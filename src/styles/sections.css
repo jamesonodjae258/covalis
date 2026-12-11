@@ -392,7 +392,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem var(--gutter);
+  padding: 4.75rem var(--gutter) 2rem;
   pointer-events: none;
 }
 
@@ -406,8 +406,8 @@
 .ring-wrap {
   position: relative;
   z-index: 2;
-  width: min(50rem, 84vw);
-  height: min(50rem, 84vw);
+  width: min(44rem, 82vw, 66vh);
+  height: min(44rem, 82vw, 66vh);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -448,9 +448,9 @@
 }
 
 .ring-statement {
-  max-width: 31rem;
+  max-width: min(31rem, 80%);
   text-align: center;
-  font-size: 2.125rem;
+  font-size: clamp(1.25rem, min(2.4vw, 3.6vh), 2.125rem);
   line-height: 1.28;
   font-weight: 300;
   letter-spacing: -0.03em;
@@ -1774,12 +1774,12 @@
     height: 4.5rem;
   }
   .ring-wrap {
-    width: min(22rem, 88vw);
-    height: min(22rem, 88vw);
+    width: min(22rem, 84vw, 58vh);
+    height: min(22rem, 84vw, 58vh);
   }
   .ring-statement {
-    font-size: 1.25rem;
-    max-width: 17rem;
+    font-size: clamp(1rem, 3.4vw, 1.25rem);
+    max-width: min(17rem, 80%);
   }
   .ring-node {
     font-size: 0.62rem;
