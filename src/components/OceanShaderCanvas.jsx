@@ -1,5 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 
+const smoothstep = (edge0, edge1, x) => {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
 export function OceanShaderCanvas({ progress = 0 }) {
   const canvasRef = useRef(null);
   const progressRef = useRef(progress);
@@ -13,7 +18,7 @@ export function OceanShaderCanvas({ progress = 0 }) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     let rafId = 0;
-    let start = performance.now();
+    const start = performance.now();
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -27,12 +32,16 @@ export function OceanShaderCanvas({ progress = 0 }) {
     resize();
     window.addEventListener('resize', resize);
 
-    const draw = (now) => {
-      const t = (now - start) * 0.001;
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      const p = progressRef.current;
+    const getWaveY = (x, w, baseY, t, p) => {
+      const nx = x / Math.max(1, w);
+      return (
+        baseY +
+        Math.sin(nx * 5.2 + t * 0.85 + p * 4.2) * 34 +
+        Math.cos(nx * 9.4 - t * 0.6 + p * 2.1) * 14
+      );
+    };
 
+    const drawOceanBody = (w, h, t, p) => {
       // Deep ocean navy -> cobalt gradient
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, '#001664');
@@ -44,13 +53,13 @@ export function OceanShaderCanvas({ progress = 0 }) {
       // Soft refractive caustic light bloom
       const bloom = ctx.createRadialGradient(
         w * (0.5 + Math.sin(t * 0.35) * 0.12),
-        h * (0.45 + Math.cos(t * 0.25) * 0.08),
+        h * (0.48 + Math.cos(t * 0.25) * 0.08),
         w * 0.04,
         w * 0.5,
-        h * 0.5,
-        w * 0.65
+        h * 0.52,
+        w * 0.68
       );
-      bloom.addColorStop(0, 'rgba(34, 128, 255, 0.42)');
+      bloom.addColorStop(0, 'rgba(34, 128, 255, 0.44)');
       bloom.addColorStop(0.5, 'rgba(11, 92, 255, 0.18)');
       bloom.addColorStop(1, 'rgba(0, 29, 124, 0)');
       ctx.fillStyle = bloom;
@@ -77,8 +86,81 @@ export function OceanShaderCanvas({ progress = 0 }) {
         ctx.closePath();
 
         const alpha = 0.12 + i * 0.045;
-        ctx.fillStyle = i % 2 === 0 ? `rgba(11, 92, 255, ${alpha})` : `rgba(0, 29, 124, ${alpha + 0.06})`;
+        ctx.fillStyle =
+          i % 2 === 0
+            ? `rgba(11, 92, 255, ${alpha})`
+            : `rgba(0, 29, 124, ${alpha + 0.06})`;
         ctx.fill();
+      }
+    };
+
+    const draw = (now) => {
+      const t = (now - start) * 0.001;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const p = progressRef.current;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Wave rises from below the viewport (p = 0) to full coverage (p ~ 0.34)
+      const rise = smoothstep(0.01, 0.34, p);
+      if (rise <= 0.001) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+
+      const margin = 110;
+      const baseTopY = h + margin - rise * (h + margin * 2);
+      const step = Math.max(12, Math.round(w / 72));
+
+      if (rise >= 0.995) {
+        // Full-screen deep blue ocean once wave crest clears top edge
+        drawOceanBody(w, h, t, p);
+      } else {
+        // Outer translucent meniscus skirt (shows hero fingers/capsule softly behind rim)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, h + 4);
+        for (let x = 0; x <= w + step; x += step) {
+          const cx = Math.min(w, x);
+          ctx.lineTo(cx, getWaveY(cx, w, baseTopY - 18, t, p));
+        }
+        ctx.lineTo(w, h + 4);
+        ctx.closePath();
+        ctx.clip();
+        ctx.globalAlpha = 0.42;
+        drawOceanBody(w, h, t, p);
+        ctx.restore();
+
+        // Main opaque-core liquid wave body
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, h + 4);
+        for (let x = 0; x <= w + step; x += step) {
+          const cx = Math.min(w, x);
+          ctx.lineTo(cx, getWaveY(cx, w, baseTopY + 12, t, p));
+        }
+        ctx.lineTo(w, h + 4);
+        ctx.closePath();
+        ctx.clip();
+        drawOceanBody(w, h, t, p);
+        ctx.restore();
+
+        // Glowing Fresnel / liquid meniscus rim along the rising crest
+        ctx.save();
+        ctx.beginPath();
+        for (let x = 0; x <= w + step; x += step) {
+          const cx = Math.min(w, x);
+          const wy = getWaveY(cx, w, baseTopY, t, p);
+          if (x === 0) ctx.moveTo(cx, wy);
+          else ctx.lineTo(cx, wy);
+        }
+        ctx.shadowColor = 'rgba(130, 195, 255, 0.9)';
+        ctx.shadowBlur = 20;
+        ctx.strokeStyle = 'rgba(218, 236, 255, 0.78)';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
       }
 
       rafId = requestAnimationFrame(draw);
@@ -93,6 +175,92 @@ export function OceanShaderCanvas({ progress = 0 }) {
   }, []);
 
   return <canvas ref={canvasRef} className="ocean-canvas" aria-hidden="true" />;
+}
+
+export function PortfolioWaveCap() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let rafId = 0;
+    const start = performance.now();
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    const getCapY = (x, w, h, t) => {
+      const nx = x / Math.max(1, w);
+      return (
+        h * 0.56 +
+        Math.sin(nx * 4.5 + t * 0.45 + 0.6) * (h * 0.2) +
+        Math.cos(nx * 7.8 - t * 0.3) * (h * 0.06)
+      );
+    };
+
+    const draw = (now) => {
+      const t = (now - start) * 0.001;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const step = Math.max(12, Math.round(w / 72));
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Soft cobalt-white glow halo above the white wave crest
+      ctx.save();
+      ctx.beginPath();
+      for (let x = 0; x <= w + step; x += step) {
+        const cx = Math.min(w, x);
+        const y = getCapY(cx, w, h, t);
+        if (x === 0) ctx.moveTo(cx, y);
+        else ctx.lineTo(cx, y);
+      }
+      ctx.lineTo(w, h + 4);
+      ctx.lineTo(0, h + 4);
+      ctx.closePath();
+      ctx.shadowColor = 'rgba(220, 232, 255, 0.95)';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle translucent blue-white shimmer band right along the white crest
+      ctx.save();
+      ctx.beginPath();
+      for (let x = 0; x <= w + step; x += step) {
+        const cx = Math.min(w, x);
+        const y = getCapY(cx, w, h, t) - 2;
+        if (x === 0) ctx.moveTo(cx, y);
+        else ctx.lineTo(cx, y);
+      }
+      ctx.strokeStyle = 'rgba(180, 210, 255, 0.45)';
+      ctx.lineWidth = 6;
+      ctx.filter = 'blur(4px)';
+      ctx.stroke();
+      ctx.restore();
+
+      rafId = requestAnimationFrame(draw);
+    };
+
+    rafId = requestAnimationFrame(draw);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="range-wave-cap" aria-hidden="true" />;
 }
 
 export function RevealLiquidCanvas() {

@@ -335,7 +335,7 @@
 .hero-stage {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
   transition: opacity 0.2s linear;
 }
 
@@ -388,11 +388,12 @@
 .ring-stage {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 2rem var(--gutter);
+  pointer-events: none;
 }
 
 .ocean-canvas {
@@ -410,6 +411,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  will-change: opacity, transform;
 }
 
 .ring-svg {
@@ -455,13 +457,34 @@
   color: var(--color-white);
 }
 
+.ring-line {
+  display: block;
+}
+
+.ring-word {
+  display: inline-block;
+  transition: opacity 0.12s linear;
+}
+
 /* ==========================================================================
    SECTION 2: CONSUMER HEALTHCARE CAROUSEL (#portfolio)
    ========================================================================== */
 .range {
+  position: relative;
+  z-index: 3;
   background-color: var(--color-white);
   color: var(--color-navy);
   padding: 7.5rem 0 5.5rem;
+}
+
+.range-wave-cap {
+  position: absolute;
+  left: 0;
+  top: -116px;
+  width: 100%;
+  height: 118px;
+  pointer-events: none;
+  z-index: 4;
 }
 
 .range-head {
@@ -1713,6 +1736,10 @@
   }
   .top-nav {
     display: none;
+  }
+  .top-brand svg {
+    width: 7.75rem;
+    height: auto;
   }
   .btn-contact-nav {
     height: 2.75rem;

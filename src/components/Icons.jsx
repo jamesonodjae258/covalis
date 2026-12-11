@@ -4,39 +4,39 @@ export function CovalisWordmark({ compact = false, className = '' }) {
   return (
     <svg
       className={className}
-      width={compact ? 88 : 112}
-      height={compact ? 22 : 28}
-      viewBox="0 0 180 44"
+      width={compact ? 142 : 176}
+      height={compact ? 35 : 44}
+      viewBox="0 0 192 46"
       fill="none"
       aria-label="Covalis Pharmaceuticals"
     >
       {/* Geometric clinical star / cross inside ring */}
-      <circle cx="14" cy="18" r="10.5" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="16" cy="21" r="12" stroke="currentColor" strokeWidth="2.3" />
       <path
-        d="M14 10.5V25.5M6.5 18H21.5M8.8 12.8L19.2 23.2M19.2 12.8L8.8 23.2"
+        d="M16 12.2V29.8M7.2 21H24.8M9.9 14.9L22.1 27.1M22.1 14.9L9.9 27.1"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="1.65"
         strokeLinecap="round"
       />
       <text
-        x="32"
-        y="23.5"
+        x="36"
+        y="26"
         fill="currentColor"
         fontFamily="Figtree, sans-serif"
         fontWeight="700"
-        fontSize="19"
+        fontSize="21"
         letterSpacing="0.06em"
       >
         COVALIS
       </text>
       <text
-        x="33"
-        y="36"
+        x="37"
+        y="39.5"
         fill="currentColor"
-        fillOpacity="0.78"
+        fillOpacity="0.82"
         fontFamily="Fragment Mono, monospace"
-        fontSize="7.4"
-        letterSpacing="0.22em"
+        fontSize="8.2"
+        letterSpacing="0.21em"
       >
         PHARMACEUTICALS
       </text>
@@ -150,7 +150,7 @@ export function GridDotsIcon() {
 
 export function PartnerMark({ id }) {
   const marks = {
-    'harbour-fresh': (
+    'veridian-rx': (
       <svg width="150" height="34" viewBox="0 0 150 34" fill="none">
         <path
           d="M12 24C12 16 18 10 26 10C26 18 20 24 12 24Z"
@@ -158,67 +158,67 @@ export function PartnerMark({ id }) {
           strokeWidth="2.2"
         />
         <text x="36" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="15" letterSpacing="-0.02em">
-          HarbourFresh
+          Veridian Rx
         </text>
       </svg>
     ),
-    'meridian-market': (
+    'claro-health': (
       <svg width="150" height="34" viewBox="0 0 150 34" fill="none">
         <rect x="8" y="8" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2.2" />
         <path d="M12 22L17 12L22 22" stroke="currentColor" strokeWidth="2" />
         <text x="34" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="15" letterSpacing="0.04em">
-          MERIDIAN
+          CLARO
         </text>
       </svg>
     ),
-    'northstar-grocer': (
+    'alder-care': (
       <svg width="145" height="34" viewBox="0 0 145 34" fill="none">
         <path d="M18 6L21 15L30 18L21 21L18 30L15 21L6 18L15 15L18 6Z" fill="currentColor" />
-        <text x="38" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="15" letterSpacing="0.08em">
-          NORTHSTAR
+        <text x="38" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="15" letterSpacing="0.06em">
+          ALDER CARE
         </text>
       </svg>
     ),
-    'southern-coop': (
+    'crestline-rx': (
       <svg width="150" height="34" viewBox="0 0 150 34" fill="none">
         <circle cx="17" cy="17" r="9" stroke="currentColor" strokeWidth="2.2" />
         <circle cx="17" cy="17" r="3.5" fill="currentColor" />
-        <text x="34" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="14.5">
-          Southern Co-op
+        <text x="34" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="14.5" letterSpacing="0.04em">
+          CRESTLINE
         </text>
       </svg>
     ),
-    'pantry-group': (
-      <svg width="140" height="34" viewBox="0 0 140 34" fill="none">
+    'beacon-health': (
+      <svg width="150" height="34" viewBox="0 0 150 34" fill="none">
         <rect x="10" y="9" width="7" height="16" fill="currentColor" />
         <rect x="20" y="9" width="7" height="16" stroke="currentColor" strokeWidth="2" />
-        <text x="36" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="16" letterSpacing="0.06em">
-          PANTRY
+        <text x="36" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="15" letterSpacing="0.04em">
+          BEACON
         </text>
       </svg>
     ),
-    'pacific-direct': (
+    'solaris-med': (
       <svg width="150" height="34" viewBox="0 0 150 34" fill="none">
         <path d="M8 20C14 12 22 12 28 20" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
         <path d="M8 25C14 17 22 17 28 25" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
         <text x="36" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="600" fontSize="14.5">
-          Pacific Direct
+          Solaris Med
         </text>
       </svg>
     ),
-    'metro-pharmacy': (
+    'kestrel-care': (
       <svg width="150" height="34" viewBox="0 0 150 34" fill="none">
         <path d="M17 9V25M9 17H25" stroke="currentColor" strokeWidth="3.2" strokeLinecap="square" />
         <text x="34" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="15" letterSpacing="0.03em">
-          METRO CARE
+          KESTREL
         </text>
       </svg>
     ),
-    'express-lane': (
+    'vanguard-rx': (
       <svg width="145" height="34" viewBox="0 0 145 34" fill="none">
         <path d="M9 12H25L21 22H9V12Z" stroke="currentColor" strokeWidth="2.2" />
         <text x="33" y="22" fill="currentColor" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="15" letterSpacing="0.05em">
-          EXPRESS 24
+          VANGUARD
         </text>
       </svg>
     ),

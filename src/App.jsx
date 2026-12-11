@@ -20,8 +20,19 @@ import {
   GridDotsIcon,
   PartnerMark,
 } from './components/Icons.jsx';
-import { OceanShaderCanvas, RevealLiquidCanvas } from './components/OceanShaderCanvas.jsx';
+import {
+  OceanShaderCanvas,
+  PortfolioWaveCap,
+  RevealLiquidCanvas,
+} from './components/OceanShaderCanvas.jsx';
 import { DosageFormsCanvas } from './components/DosageFormsCanvas.jsx';
+
+const STATEMENT_LINES = [
+  ['We', 'unite', 'formulation', 'science,'],
+  ['precision', 'manufacturing', 'and', 'trusted', 'delivery'],
+  ['to', 'expand', 'access', 'to', 'essential', 'therapies.'],
+];
+const STATEMENT_WORD_COUNT = STATEMENT_LINES.reduce((acc, line) => acc + line.length, 0);
 
 export default function App() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -31,6 +42,7 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState('');
 
   const [flowProgress, setFlowProgress] = useState(0);
+  const [rangeReveal, setRangeReveal] = useState(0.55);
   const [activeProductIdx, setActiveProductIdx] = useState(0);
   const [productProgress, setProductProgress] = useState(0.28);
   const [newsProgress, setNewsProgress] = useState(0.35);
@@ -42,6 +54,7 @@ export default function App() {
   const [enquirySent, setEnquirySent] = useState(false);
 
   const flowRef = useRef(null);
+  const rangeRef = useRef(null);
   const formsRef = useRef(null);
   const productTrackRef = useRef(null);
   const newsTrackRef = useRef(null);
@@ -102,6 +115,16 @@ export default function App() {
         setFlowProgress(p);
       }
 
+      // Subtle reveal for #portfolio headline as it emerges below the white wave
+      if (rangeRef.current) {
+        const r = rangeRef.current.getBoundingClientRect();
+        const reveal = Math.min(
+          1,
+          Math.max(0, (window.innerHeight * 0.92 - r.top) / (window.innerHeight * 0.45))
+        );
+        setRangeReveal(0.55 + reveal * 0.45);
+      }
+
       // Update .forms sticky dosage step on desktop
       if (formsRef.current && window.innerWidth > 991) {
         const rect = formsRef.current.getBoundingClientRect();
@@ -112,10 +135,13 @@ export default function App() {
       }
 
       // Header light/dark wordmark detection
+      const probeY = 48;
+      const portfolioEl = rangeRef.current;
+      const onPortfolio = portfolioEl ? portfolioEl.getBoundingClientRect().top <= probeY : false;
       const darkSections = ['#flow', '#contact', '#footer', '#reveal'];
       let onDark = false;
-      const probeY = 48;
       for (const sel of darkSections) {
+        if (sel === '#flow' && onPortfolio) continue;
         const el = document.querySelector(sel);
         if (!el) continue;
         const r = el.getBoundingClientRect();
@@ -170,10 +196,12 @@ export default function App() {
     el.scrollBy({ left: step, behavior: 'smooth' });
   };
 
-  // Hero fade out vs. Ring fade in across #flow scroll progress
-  const heroOpacity = Math.max(0, 1 - flowProgress * 2.7);
-  const ringOpacity = Math.min(1, Math.max(0, (flowProgress - 0.16) * 2.4));
-  const ringRotate = flowProgress * 85;
+  // Hero stays visible until the blue liquid wave rises across it; ring & statement reveal while scrolling
+  const heroOpacity = Math.max(0, 1 - Math.max(0, flowProgress - 0.08) * 3.85);
+  const ringOpacity = Math.min(1, Math.max(0, (flowProgress - 0.25) / 0.13));
+  const ringDraw = Math.min(1, Math.max(0, (flowProgress - 0.24) / 0.26));
+  const ringRotate = flowProgress * 92;
+  const textReveal = Math.min(1, Math.max(0, (flowProgress - 0.30) / 0.38));
   const activeForm = DOSAGE_FORMS[activeFormIdx];
   const illuminatedTicks = Math.round(((activeFormIdx + 1) / DOSAGE_FORMS.length) * 60);
 
@@ -276,17 +304,17 @@ export default function App() {
           <div className="mm-meta">
             <div>
               <span className="mono">HEADQUARTERS</span>
-              <strong>Suite 305, 10 Norbrik Drive, Bella Vista NSW 2153</strong>
+              <strong>One Beacon Street, Suite 1400, Boston, MA 02108</strong>
             </div>
             <div>
-              <span className="mono">TRADE & MEDICAL DESK</span>
-              <strong>orders@covalis.com.au · 1800 004 290</strong>
+              <span className="mono">SUPPLY &amp; MEDICAL DESK</span>
+              <strong>supply@covalispharma.com · +1 (800) 555-0194</strong>
             </div>
           </div>
         </div>
 
         <div className="mono" style={{ fontSize: '0.75rem', opacity: 0.65 }}>
-          COVALIS PHARMACEUTICALS AUSTRALASIA · TGA LICENSED SPONSOR
+          COVALIS PHARMACEUTICALS LTD · FDA &amp; EMA COMPLIANT
         </div>
       </div>
 
@@ -294,10 +322,10 @@ export default function App() {
         {/* SECTION 1: HERO + SCROLL OCEAN & SYSTEM RING */}
         <section id="flow" ref={flowRef} className="flow">
           <div className="flow-pin">
-            <div className="ring-stage" style={{ opacity: Math.max(0.15, ringOpacity) }}>
+            <div className="ring-stage">
               <OceanShaderCanvas progress={flowProgress} />
 
-              <div className="ring-wrap">
+              <div className="ring-wrap" style={{ opacity: ringOpacity }}>
                 <svg className="ring-svg" viewBox="0 0 500 500" fill="none" aria-hidden="true">
                   <g transform={`rotate(${ringRotate} 250 250)`}>
                     <circle
@@ -307,6 +335,7 @@ export default function App() {
                       stroke="rgba(255,255,255,0.22)"
                       strokeWidth="1"
                       strokeDasharray="340 130"
+                      strokeDashoffset={Math.round((1 - ringDraw) * 340)}
                     />
                     <circle
                       cx="250"
@@ -315,20 +344,46 @@ export default function App() {
                       stroke="rgba(255,255,255,0.75)"
                       strokeWidth="1.5"
                       strokeDasharray="115 1295"
-                      strokeDashoffset="40"
+                      strokeDashoffset={40 + Math.round((1 - ringDraw) * 180)}
                     />
-                    <circle cx="250" cy="26" r="4.5" fill="#ffffff" />
-                    <circle cx="444" cy="362" r="4.5" fill="#ffffff" />
-                    <circle cx="56" cy="362" r="4.5" fill="#ffffff" />
+                    <circle cx="250" cy="26" r="4.5" fill="#ffffff" fillOpacity={ringDraw} />
+                    <circle cx="444" cy="362" r="4.5" fill="#ffffff" fillOpacity={ringDraw} />
+                    <circle cx="56" cy="362" r="4.5" fill="#ffffff" fillOpacity={ringDraw} />
                   </g>
                 </svg>
 
-                <span className="ring-node is-top">01 RESEARCH &amp; DEVELOPMENT</span>
-                <span className="ring-node is-br">02 MANUFACTURING</span>
-                <span className="ring-node is-bl">03 COMMERCIALISATION</span>
+                <span className="ring-node is-top" style={{ opacity: ringDraw }}>
+                  01 CLINICAL FORMULATION
+                </span>
+                <span className="ring-node is-br" style={{ opacity: ringDraw }}>
+                  02 GMP PRODUCTION
+                </span>
+                <span className="ring-node is-bl" style={{ opacity: ringDraw }}>
+                  03 GLOBAL SUPPLY
+                </span>
 
                 <h2 className="ring-statement">
-                  We connect research, manufacturing and commercialisation to bring quality medicines within reach.
+                  {(() => {
+                    let wordIndex = 0;
+                    return STATEMENT_LINES.map((line, lineIdx) => (
+                      <span key={lineIdx} className="ring-line">
+                        {line.map((word, wIdx) => {
+                          const idx = wordIndex++;
+                          const wordStart = (idx / STATEMENT_WORD_COUNT) * 0.78;
+                          const wp = Math.min(1, Math.max(0, (textReveal - wordStart) / 0.24));
+                          const wordOpacity = 0.28 + wp * 0.72;
+                          return (
+                            <React.Fragment key={`${lineIdx}-${wIdx}`}>
+                              <span className="ring-word" style={{ opacity: wordOpacity }}>
+                                {word}
+                              </span>
+                              {wIdx < line.length - 1 ? ' ' : ''}
+                            </React.Fragment>
+                          );
+                        })}
+                      </span>
+                    ));
+                  })()}
                 </h2>
               </div>
             </div>
@@ -350,9 +405,9 @@ export default function App() {
 
               <div className="hero-content">
                 <h1 className="hero-h1">
-                  Bringing
+                  Precision Care,
                   <br />
-                  Medicine Closer
+                  Delivered Daily
                 </h1>
 
                 <button
@@ -360,7 +415,7 @@ export default function App() {
                   className="about-cta-card"
                   onClick={() => scrollToSection('#glance')}
                 >
-                  <span>Learn About Us</span>
+                  <span>Explore Covalis</span>
                   <span className="about-arrow">
                     <ArrowRightIcon size={18} />
                   </span>
@@ -371,14 +426,15 @@ export default function App() {
         </section>
 
         {/* SECTION 2: CONSUMER HEALTHCARE PRODUCT CAROUSEL */}
-        <section id="portfolio" className="range">
-          <div className="range-head">
+        <section id="portfolio" ref={rangeRef} className="range">
+          <PortfolioWaveCap />
+          <div className="range-head" style={{ opacity: rangeReveal }}>
             <div>
-              <p className="kicker">PORTFOLIO · CONSUMER HEALTHCARE</p>
+              <p className="kicker">PORTFOLIO · EVERYDAY CARE</p>
               <h2 className="section-h2">
-                Quality medicines.
+                Trusted formulas.
                 <br />
-                Greater access.
+                Wider reach.
               </h2>
             </div>
 
@@ -393,7 +449,7 @@ export default function App() {
                 className="btn-cobalt"
                 onClick={() => scrollToSection('#prescription')}
               >
-                <span>Explore Portfolio</span>
+                <span>View Therapies</span>
                 <ArrowRightIcon size={16} />
               </button>
             </div>
@@ -490,9 +546,9 @@ export default function App() {
               </div>
 
               <p className="fig-summary">
-                Since 2003, Covalis has supplied affordable, TGA-compliant prescription generics and
-                everyday consumer healthcare medicines to pharmacies, hospitals, and major grocery
-                retailers across Australia.
+                Established in 2011, Covalis Pharmaceuticals develops, manufactures, and distributes
+                GMP-certified specialty generics and everyday healthcare therapies across North
+                America and Europe.
               </p>
             </div>
           </div>
@@ -502,18 +558,18 @@ export default function App() {
         <section id="prescription" className="rx">
           <div className="rx-top">
             <div>
-              <p className="kicker">OUR PORTFOLIO · PRESCRIPTION</p>
+              <p className="kicker">CLINICAL PORTFOLIO · RX</p>
               <h2 className="section-h2">
                 Prescription
                 <br />
-                Medicines
+                Therapies
               </h2>
             </div>
 
             <div className="rx-count-box">
-              <span className="rx-count-num tabular">21</span>
+              <span className="rx-count-num tabular">18</span>
               <span className="rx-count-caption">
-                Prescription medicines for pharmacists and healthcare professionals
+                Hospital and community prescription therapies for licensed clinicians
               </span>
             </div>
           </div>
@@ -601,10 +657,10 @@ export default function App() {
           <div className="rx-foot">
             <div className="trade-copy">
               <span className="mono" style={{ color: 'var(--color-muted-navy)' }}>
-                TRADE ORDERS
+                INSTITUTIONAL SUPPLY
               </span>
-              <button type="button" onClick={() => copyValue('orders@covalis.com.au')}>
-                orders@covalis.com.au
+              <button type="button" onClick={() => copyValue('supply@covalispharma.com')}>
+                supply@covalispharma.com
               </button>
             </div>
 
@@ -616,7 +672,7 @@ export default function App() {
                 setModalMode('contact');
               }}
             >
-              <span>View full catalogue</span>
+              <span>Request Full Formulary</span>
               <ArrowRightIcon size={16} />
             </button>
           </div>
@@ -682,7 +738,7 @@ export default function App() {
         <section id="partners" className="ptn">
           <div className="ptn-head">
             <h2 className="ptn-h2">
-              The partner of choice for large grocery retailers.
+              Trusted by national pharmacy chains and healthcare networks.
             </h2>
           </div>
 
@@ -709,10 +765,10 @@ export default function App() {
               }}
             >
               <span className="mono" style={{ fontSize: '0.75rem', opacity: 0.88 }}>
-                GROCERY · PHARMACY · INDUSTRY
+                PHARMACY · HOSPITAL · RETAIL
               </span>
               <div className="ptn-cta-bottom">
-                <span>All Partners</span>
+                <span>Partner Network</span>
                 <ArrowRightIcon size={18} />
               </div>
             </button>
@@ -721,14 +777,14 @@ export default function App() {
 
         {/* SECTION 7: INFORMATION & SUPPORT */}
         <section id="support" className="help">
-          <p className="kicker">INFORMATION · SUPPORT</p>
+          <p className="kicker">CLINICAL SUPPORT · RESOURCES</p>
           <div className="help-grid">
             <article className="help-card">
               <div>
                 <h3 className="help-h3">For Patients</h3>
                 <p className="help-intro">
-                  Clear dosage guidance, Consumer Medicine Information leaflets, and 24/7 safety
-                  reporting for everyday care.
+                  Patient medication guides, clear dosing instructions, and 24/7 pharmacovigilance
+                  support for daily therapies.
                 </p>
               </div>
 
@@ -740,7 +796,7 @@ export default function App() {
                     style={{ width: '100%' }}
                     onClick={() => scrollToSection('#prescription')}
                   >
-                    <span>Medicine Information</span>
+                    <span>Medication Guides</span>
                     <ArrowRightIcon size={20} />
                   </button>
                   <button
@@ -758,12 +814,12 @@ export default function App() {
                 </div>
 
                 <div className="help-card-foot">
-                  <span>ADVERSE EVENTS</span>
-                  <button type="button" onClick={() => copyValue('1800 004 290')}>
-                    1800 004 290
+                  <span>PHARMACOVIGILANCE</span>
+                  <button type="button" onClick={() => copyValue('+1 (800) 555-0194')}>
+                    +1 (800) 555-0194
                   </button>
-                  <button type="button" onClick={() => copyValue('pv@covalis.com.au')}>
-                    pv@covalis.com.au
+                  <button type="button" onClick={() => copyValue('safety@covalispharma.com')}>
+                    safety@covalispharma.com
                   </button>
                 </div>
               </div>
@@ -777,8 +833,8 @@ export default function App() {
                   Professionals
                 </h3>
                 <p className="help-intro">
-                  Direct clinical dossiers, bioequivalence data, and wholesale trade ordering for
-                  community pharmacies and hospital buyers.
+                  Bioequivalence summaries, regulatory dossiers, and institutional supply ordering for
+                  hospital systems and retail pharmacies.
                 </p>
               </div>
 
@@ -790,7 +846,7 @@ export default function App() {
                     style={{ width: '100%' }}
                     onClick={() => scrollToSection('#prescription')}
                   >
-                    <span>Prescription Catalogue</span>
+                    <span>Prescription Formulary</span>
                     <ArrowRightIcon size={20} />
                   </button>
                   <button
@@ -809,20 +865,20 @@ export default function App() {
                     type="button"
                     className="help-link-row"
                     style={{ width: '100%' }}
-                    onClick={() => copyValue('orders@covalis.com.au')}
+                    onClick={() => copyValue('supply@covalispharma.com')}
                   >
-                    <span>Trade Orders</span>
+                    <span>Institutional Supply</span>
                     <ArrowRightIcon size={20} />
                   </button>
                 </div>
 
                 <div className="help-card-foot">
                   <span>MEDICAL DESK</span>
-                  <button type="button" onClick={() => copyValue('1800 004 290')}>
-                    1800 004 290
+                  <button type="button" onClick={() => copyValue('+1 (800) 555-0194')}>
+                    +1 (800) 555-0194
                   </button>
-                  <button type="button" onClick={() => copyValue('medinfo@covalis.com.au')}>
-                    medinfo@covalis.com.au
+                  <button type="button" onClick={() => copyValue('medinfo@covalispharma.com')}>
+                    medinfo@covalispharma.com
                   </button>
                 </div>
               </div>
@@ -914,8 +970,8 @@ export default function App() {
             <div>
               <h2 className="section-h2">FAQs</h2>
               <p className="faq-sub">
-                Find answers about Covalis, our manufacturing approach, and the medicines we bring
-                to market.
+                Answers on Covalis quality systems, clinical manufacturing, and global medicine
+                supply.
               </p>
             </div>
 
@@ -979,15 +1035,15 @@ export default function App() {
 
           <div className="pf-inner">
             <h2 className="pf-h2">
-              Together, We Bring
+              Built Together for
               <br />
-              Medicine Closer
+              Modern Healthcare
             </h2>
 
             <div className="pf-bottom">
               <p className="pf-copy">
-                Connect with Covalis to explore commercial retail partnerships, prescription
-                supply agreements, and licensed dossier opportunities.
+                Partner with Covalis for private-label manufacturing, hospital formulary supply,
+                and regulatory dossier licensing.
               </p>
 
               <button
@@ -998,7 +1054,7 @@ export default function App() {
                   setModalMode('contact');
                 }}
               >
-                <span>Work with Us</span>
+                <span>Connect with Us</span>
                 <span className="about-arrow">
                   <ArrowRightIcon size={18} />
                 </span>
@@ -1069,11 +1125,11 @@ export default function App() {
               >
                 Contact
               </button>
-              <button type="button" onClick={() => copyValue('info@covalis.com.au')}>
-                info@covalis.com.au
+              <button type="button" onClick={() => copyValue('info@covalispharma.com')}>
+                info@covalispharma.com
               </button>
-              <button type="button" onClick={() => copyValue('1800 004 290')}>
-                1800 004 290
+              <button type="button" onClick={() => copyValue('+1 (800) 555-0194')}>
+                +1 (800) 555-0194
               </button>
             </div>
           </div>
@@ -1082,9 +1138,8 @@ export default function App() {
         <div className="foot-mid">
           <div>
             <p className="foot-desc">
-              Covalis Pharmaceuticals Australasia is dedicated to delivering accessible,
-              high-standard medicines across community pharmacies, hospitals, and national retail
-              partners.
+              Covalis Pharmaceuticals Ltd. is committed to delivering reliable, GMP-certified
+              medicines to community pharmacies, hospitals, and retail health networks.
             </p>
             <a
               href="#footer"
@@ -1095,22 +1150,22 @@ export default function App() {
               }}
             >
               <span className="foot-li-badge">in</span>
-              <span>covalispharmaceuticals</span>
+              <span>covalispharma</span>
             </a>
           </div>
 
           <div>
             <p className="foot-col-title">FIND US</p>
             <p className="foot-address">
-              Suite 305, 10 Norbrik Drive
+              One Beacon Street, Suite 1400
               <br />
-              Bella Vista, NSW Australia, 2153
+              Boston, MA 02108, USA
             </p>
           </div>
         </div>
 
         <div className="foot-base">
-          <span>© 2026 COVALIS PHARMACEUTICALS AUSTRALASIA.</span>
+          <span>© 2026 COVALIS PHARMACEUTICALS LTD.</span>
           <span>ALL RIGHTS RESERVED.</span>
           <button
             type="button"
@@ -1119,7 +1174,7 @@ export default function App() {
           >
             MANAGE COOKIES
           </button>
-          <span>CLINICAL ARCHITECTURE SYSTEM</span>
+          <span>CLINICAL FORMULATION SYSTEM</span>
         </div>
       </footer>
 
@@ -1158,16 +1213,16 @@ export default function App() {
             {modalMode === 'recall' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <p className="mono" style={{ fontSize: '0.78rem', color: 'var(--color-cobalt)' }}>
-                  BATCH SAFETY ADVISORY · SYNTHETIC DEMO NOTICE
+                  BATCH QUALITY ADVISORY · VOLUNTARY LOT CHECK
                 </p>
                 <p style={{ lineHeight: 1.55 }}>
-                  This precautionary batch recall covers select packs of{' '}
-                  <strong>{RECALL_NOTICE.title}</strong> due to a blister foil print legibility
-                  variance. No formulation efficacy issues have been identified.
+                  This precautionary lot review applies to select distribution packs of{' '}
+                  <strong>{RECALL_NOTICE.title}</strong> due to a secondary carton barcode print
+                  contrast variance. Product potency and safety remain unaffected.
                 </p>
                 <p style={{ lineHeight: 1.55, color: 'var(--color-muted-navy)' }}>
-                  Patients and pharmacists may contact our 24/7 Medical Information line on{' '}
-                  <strong>1800 004 290</strong> for replacement batch guidance.
+                  Patients and pharmacists may contact our 24/7 Pharmacovigilance desk on{' '}
+                  <strong>+1 (800) 555-0194</strong> for lot verification assistance.
                 </p>
               </div>
             ) : enquirySent ? (
@@ -1176,7 +1231,7 @@ export default function App() {
                   Enquiry logged for review.
                 </p>
                 <p style={{ color: 'var(--color-muted-navy)', lineHeight: 1.55 }}>
-                  Our Bella Vista commercial &amp; medical affairs desk responds to trade and
+                  Our Boston commercial &amp; medical affairs desk responds to institutional and
                   clinical enquiries within one business day.
                 </p>
                 <button
@@ -1198,11 +1253,11 @@ export default function App() {
               >
                 <div className="modal-field">
                   <label htmlFor="enq-name">FULL NAME / ORGANISATION</label>
-                  <input id="enq-name" type="text" required placeholder="Dr. Maya Patel · Metro Care" />
+                  <input id="enq-name" type="text" required placeholder="Dr. Elena Vance · Veridian Rx" />
                 </div>
                 <div className="modal-field">
                   <label htmlFor="enq-email">WORK EMAIL</label>
-                  <input id="enq-email" type="email" required placeholder="buyer@organisation.com.au" />
+                  <input id="enq-email" type="email" required placeholder="buyer@organisation.com" />
                 </div>
                 <div className="modal-field">
                   <label htmlFor="enq-type">ENQUIRY TYPE</label>
