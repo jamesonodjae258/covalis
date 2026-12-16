@@ -1,11 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 
-export function DosageFormsCanvas({ activeIndex }) {
+export function DosageFormsCanvas({ activeIndex, scrollProgressRef }) {
   const canvasRef = useRef(null);
   const indexRef = useRef(activeIndex);
+  const transitionRef = useRef(1);
+  const tiltRef = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
 
   useEffect(() => {
-    indexRef.current = activeIndex;
+    if (indexRef.current !== activeIndex) {
+      indexRef.current = activeIndex;
+      transitionRef.current = 0;
+    }
   }, [activeIndex]);
 
   useEffect(() => {
@@ -25,6 +30,19 @@ export function DosageFormsCanvas({ activeIndex }) {
     resize();
     window.addEventListener('resize', resize);
 
+    const onMove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      tiltRef.current.tx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      tiltRef.current.ty = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    };
+    const onLeave = () => {
+      tiltRef.current.tx = 0;
+      tiltRef.current.ty = 0;
+    };
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerleave', onLeave);
+
     const draw = (now) => {
       const t = now * 0.0012;
       const w = canvas.clientWidth;
@@ -34,22 +52,33 @@ export function DosageFormsCanvas({ activeIndex }) {
       const bob = Math.sin(t * 1.4) * 7;
       const idx = indexRef.current;
 
+      // Smooth spring pop when switching dosage form + continuous scroll rotation
+      transitionRef.current = Math.min(1, transitionRef.current + 0.075);
+      const easeOut = 1 - Math.pow(1 - transitionRef.current, 3);
+      const popScale = 0.84 + easeOut * 0.16;
+      const popSpin = (1 - easeOut) * 0.45;
+
+      const tilt = tiltRef.current;
+      tilt.x += (tilt.tx - tilt.x) * 0.08;
+      tilt.y += (tilt.ty - tilt.y) * 0.08;
+      const scrollSpin = scrollProgressRef ? scrollProgressRef.current * 1.25 : 0;
+
       ctx.clearRect(0, 0, w, h);
 
       // Soft studio floor shadow
-      const shadowScale = 1 - bob * 0.008;
+      const shadowScale = (1 - bob * 0.008) * popScale;
       const shadow = ctx.createRadialGradient(
-        cx,
+        cx + tilt.x * 8,
         cy + h * 0.27,
         w * 0.02,
-        cx,
+        cx + tilt.x * 8,
         cy + h * 0.27,
         w * 0.24 * shadowScale
       );
       shadow.addColorStop(0, 'rgba(11, 42, 143, 0.18)');
       shadow.addColorStop(1, 'rgba(11, 42, 143, 0)');
       ctx.save();
-      ctx.translate(cx, cy + h * 0.27);
+      ctx.translate(cx + tilt.x * 8, cy + h * 0.27);
       ctx.scale(1.4, 0.34);
       ctx.beginPath();
       ctx.arc(0, 0, w * 0.19, 0, Math.PI * 2);
@@ -58,7 +87,10 @@ export function DosageFormsCanvas({ activeIndex }) {
       ctx.restore();
 
       ctx.save();
-      ctx.translate(cx, cy + bob);
+      ctx.globalAlpha = Math.min(1, 0.25 + easeOut * 0.75);
+      ctx.translate(cx + tilt.x * 10, cy + bob + tilt.y * 8);
+      ctx.scale(popScale, popScale);
+      ctx.rotate(popSpin + scrollSpin * 0.35 + tilt.x * 0.12);
 
       if (idx === 0) {
         // 001: Scored White Film-Coated Tablet
@@ -211,6 +243,8 @@ export function DosageFormsCanvas({ activeIndex }) {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerleave', onLeave);
     };
   }, []);
 

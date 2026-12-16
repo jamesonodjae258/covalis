@@ -526,6 +526,8 @@
   font-size: 0.9rem;
   color: var(--color-navy);
   letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .track-viewport {
@@ -536,8 +538,10 @@
   cursor: grab;
 }
 
-.track-viewport:active {
+.track-viewport:active,
+.track-viewport.is-dragging {
   cursor: grabbing;
+  user-select: none;
 }
 
 .track-viewport::-webkit-scrollbar {
@@ -717,6 +721,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.14);
+  will-change: transform;
 }
 
 .fig-right {
@@ -1455,6 +1461,8 @@
   height: 100%;
   object-fit: cover;
   object-position: center 20%;
+  transform: scale(1.14);
+  will-change: transform;
 }
 
 .pf-scrim {
@@ -1709,7 +1717,7 @@
 @media (max-width: 991px) {
   .nv-recall {
     height: 2.5rem;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 0.75rem;
     font-size: 0.68rem;
   }
@@ -1722,6 +1730,8 @@
   }
   .nv-recall-center {
     justify-self: end;
+    min-width: 0;
+    max-width: 100%;
     font-size: 0.75rem;
     white-space: nowrap;
     overflow: hidden;
@@ -1814,6 +1824,14 @@
   .product-card {
     width: 17.3375rem;
   }
+  .product-footer {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .dose-list {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
 
   .fig {
     padding: 3rem var(--gutter) 4rem;
@@ -1892,13 +1910,18 @@
     font-size: 2.35rem;
   }
   .ptn-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.5rem;
   }
   .ptn-tile {
     grid-column: auto !important;
     grid-row: auto !important;
+    min-width: 0;
     height: 10rem;
+  }
+  .ptn-logo-box svg {
+    max-width: 100%;
+    height: auto;
   }
   .ptn-cta {
     grid-column: 1 / -1;

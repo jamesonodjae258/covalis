@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 import {
   RECALL_NOTICE,
   NAV_LINKS,
@@ -41,8 +45,6 @@ export default function App() {
   const [modalMode, setModalMode] = useState(null); // 'contact' | 'recall' | null
   const [toastMsg, setToastMsg] = useState('');
 
-  const [flowProgress, setFlowProgress] = useState(0);
-  const [rangeReveal, setRangeReveal] = useState(0.55);
   const [activeProductIdx, setActiveProductIdx] = useState(0);
   const [productProgress, setProductProgress] = useState(0.28);
   const [newsProgress, setNewsProgress] = useState(0.35);
@@ -53,9 +55,22 @@ export default function App() {
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [enquirySent, setEnquirySent] = useState(false);
 
+  const pageRef = useRef(null);
   const flowRef = useRef(null);
+  const flowProgressRef = useRef(0);
+  const formsProgressRef = useRef(0);
+  const heroStageRef = useRef(null);
+  const ringWrapRef = useRef(null);
+  const ringGroupRef = useRef(null);
+  const ringArcOuterRef = useRef(null);
+  const ringArcInnerRef = useRef(null);
+  const ringDotRefs = useRef([]);
+  const ringNodeRefs = useRef([]);
+  const ringWordRefs = useRef([]);
   const rangeRef = useRef(null);
+  const rangeHeadRef = useRef(null);
   const formsRef = useRef(null);
+  const dialTickRefs = useRef([]);
   const productTrackRef = useRef(null);
   const newsTrackRef = useRef(null);
   const lenisRef = useRef(null);
@@ -88,53 +103,319 @@ export default function App() {
     }
   };
 
-  // Lenis + Scroll-driven hero/ring & dosage form choreography
+  // Lenis + GSAP ScrollTrigger choreography across all sections (zero scroll setState on #flow)
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.1,
+      duration: 1.15,
       smoothWheel: true,
     });
     lenisRef.current = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
 
-    let rafId = 0;
-    const raf = (time) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
+    const tickerTick = (time) => lenis.raf(time * 1000);
+    gsap.ticker.add(tickerTick);
+    gsap.ticker.lagSmoothing(0);
+
+    const applyFlowProgress = (p) => {
+      flowProgressRef.current = p;
+
+      const heroOpacity = Math.max(0, 1 - Math.max(0, p - 0.08) * 3.85);
+      if (heroStageRef.current) {
+        heroStageRef.current.style.opacity = String(heroOpacity);
+        heroStageRef.current.style.pointerEvents = heroOpacity > 0.08 ? 'auto' : 'none';
+      }
+
+      const ringOpacity = Math.min(1, Math.max(0, (p - 0.25) / 0.13));
+      const ringDraw = Math.min(1, Math.max(0, (p - 0.24) / 0.26));
+      const ringRotate = p * 92;
+      const textReveal = Math.min(1, Math.max(0, (p - 0.3) / 0.38));
+
+      if (ringWrapRef.current) {
+        ringWrapRef.current.style.opacity = String(ringOpacity);
+      }
+      if (ringGroupRef.current) {
+        ringGroupRef.current.setAttribute('transform', `rotate(${ringRotate} 250 250)`);
+      }
+      if (ringArcOuterRef.current) {
+        ringArcOuterRef.current.setAttribute('stroke-dashoffset', String(Math.round((1 - ringDraw) * 340)));
+      }
+      if (ringArcInnerRef.current) {
+        ringArcInnerRef.current.setAttribute('stroke-dashoffset', String(40 + Math.round((1 - ringDraw) * 180)));
+      }
+      ringDotRefs.current.forEach((dot) => {
+        if (dot) dot.setAttribute('fill-opacity', String(ringDraw));
+      });
+      ringNodeRefs.current.forEach((node) => {
+        if (node) node.style.opacity = String(ringDraw);
+      });
+      ringWordRefs.current.forEach((wordEl, idx) => {
+        if (!wordEl) return;
+        const wordStart = (idx / STATEMENT_WORD_COUNT) * 0.78;
+        const wp = Math.min(1, Math.max(0, (textReveal - wordStart) / 0.24));
+        wordEl.style.opacity = String(0.28 + wp * 0.72);
+      });
     };
-    rafId = requestAnimationFrame(raf);
 
-    const onScroll = () => {
-      const y = window.scrollY;
-      setIsScrolled(y > 24);
+    const applyDialTicks = (ratio) => {
+      const lit = Math.round(ratio * 60);
+      dialTickRefs.current.forEach((line, i) => {
+        if (line) {
+          line.setAttribute('stroke', i < lit ? '#0b5cff' : 'rgba(11, 42, 143, 0.16)');
+        }
+      });
+    };
 
-      // Update #flow sticky progress
+    const animateCounter = (el) => {
+      const raw = el.textContent.trim();
+      const match = raw.match(/^([\d,]+)(.*)$/);
+      if (!match) return;
+      const target = parseInt(match[1].replace(/,/g, ''), 10);
+      const suffix = match[2] || '';
+      const hasComma = match[1].includes(',');
+      const state = { val: 0 };
+      gsap.to(state, {
+        val: target,
+        duration: 1.35,
+        ease: 'power2.out',
+        onUpdate: () => {
+          const n = Math.round(state.val);
+          el.textContent = (hasComma ? n.toLocaleString('en-US') : String(n)) + suffix;
+        },
+        onComplete: () => {
+          el.textContent = raw;
+        },
+      });
+    };
+
+    const ctx = gsap.context(() => {
+      // 1. Section 1 (#flow): scrub liquid wave, orbital ring, and statement words
       if (flowRef.current) {
-        const rect = flowRef.current.getBoundingClientRect();
-        const scrollable = Math.max(1, rect.height - window.innerHeight);
-        const p = Math.min(1, Math.max(0, -rect.top / scrollable));
-        setFlowProgress(p);
+        ScrollTrigger.create({
+          trigger: flowRef.current,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: true,
+          onUpdate: (self) => applyFlowProgress(self.progress),
+        });
+        applyFlowProgress(0);
       }
 
-      // Subtle reveal for #portfolio headline as it emerges below the white wave
-      if (rangeRef.current) {
-        const r = rangeRef.current.getBoundingClientRect();
-        const reveal = Math.min(
-          1,
-          Math.max(0, (window.innerHeight * 0.92 - r.top) / (window.innerHeight * 0.45))
+      // 2. Section 2 (#portfolio): soft emerge below white wave + card stagger
+      if (rangeHeadRef.current && rangeRef.current) {
+        gsap.fromTo(
+          rangeHeadRef.current,
+          { opacity: 0.55, y: 18 },
+          {
+            opacity: 1,
+            y: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: rangeRef.current,
+              start: 'top 92%',
+              end: 'top 42%',
+              scrub: true,
+            },
+          }
         );
-        setRangeReveal(0.55 + reveal * 0.45);
       }
 
-      // Update .forms sticky dosage step on desktop
-      if (formsRef.current && window.innerWidth > 991) {
-        const rect = formsRef.current.getBoundingClientRect();
-        const scrollable = Math.max(1, rect.height - window.innerHeight);
-        const p = Math.min(0.999, Math.max(0, -rect.top / scrollable));
-        const idx = Math.min(DOSAGE_FORMS.length - 1, Math.floor(p * DOSAGE_FORMS.length));
-        setActiveFormIdx(idx);
+      gsap.from('.product-card', {
+        y: 34,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.07,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '#portfolio .track-viewport',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+
+      // 3. Section headings masked reveal
+      gsap.utils.toArray('.section-h2, .ptn-h2, .news-h2, .pf-h2').forEach((el) => {
+        if (el.closest('#portfolio')) return;
+        gsap.from(el, {
+          y: 32,
+          opacity: 0,
+          clipPath: 'inset(0 0 100% 0)',
+          duration: 0.85,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,clipPath',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 88%',
+            once: true,
+          },
+        });
+      });
+
+      // 4. Section 3 (#glance): count-up numbers + parallax lab photo
+      gsap.from('.fig-cell', {
+        y: 24,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.07,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.fig-grid',
+          start: 'top 84%',
+          once: true,
+          onEnter: () => {
+            document.querySelectorAll('.fig-num').forEach(animateCounter);
+          },
+        },
+      });
+
+      gsap.fromTo(
+        '.fig-photo img',
+        { yPercent: -6, scale: 1.14 },
+        {
+          yPercent: 6,
+          scale: 1.14,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.fig-photo',
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      );
+
+      // 5. Section 4 (#prescription): counter + row cascade
+      ScrollTrigger.create({
+        trigger: '.rx-count-num',
+        start: 'top 88%',
+        once: true,
+        onEnter: () => {
+          const el = document.querySelector('.rx-count-num');
+          if (el) animateCounter(el);
+        },
+      });
+
+      gsap.from('.rx-item', {
+        y: 18,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.045,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.rx-table',
+          start: 'top 86%',
+          once: true,
+        },
+      });
+
+      // 6. Section 5 (.forms): continuous radial dial scrub + step switch on desktop
+      if (formsRef.current) {
+        ScrollTrigger.create({
+          trigger: formsRef.current,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: true,
+          onUpdate: (self) => {
+            if (window.innerWidth <= 991) return;
+            formsProgressRef.current = self.progress;
+            applyDialTicks(Math.max(0.05, self.progress));
+            const idx = Math.min(
+              DOSAGE_FORMS.length - 1,
+              Math.floor(Math.min(0.999, self.progress) * DOSAGE_FORMS.length)
+            );
+            setActiveFormIdx((prev) => (prev === idx ? prev : idx));
+          },
+        });
       }
 
-      // Header light/dark wordmark detection
+      // 7. Section 6 (#partners): bento grid batch wave
+      ScrollTrigger.batch('.ptn-tile, .ptn-cta', {
+        start: 'top 88%',
+        once: true,
+        onEnter: (batch) =>
+          gsap.from(batch, {
+            y: 28,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.06,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          }),
+      });
+
+      // 8. Section 7 (#support) & Section 8 (#news)
+      gsap.from('.help-card', {
+        y: 30,
+        opacity: 0,
+        duration: 0.72,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.help-grid',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+
+      gsap.from('.news-card, .news-all-card', {
+        y: 30,
+        opacity: 0,
+        duration: 0.68,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '#news .track-viewport',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+
+      // 9. Section 10 (#contact) parallax + Section 11 (#reveal) outro slide-up
+      gsap.fromTo(
+        '.pf-bg img',
+        { yPercent: -7, scale: 1.14 },
+        {
+          yPercent: 7,
+          scale: 1.14,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.pf-cta',
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      );
+
+      gsap.fromTo(
+        '.reveal-wordmark',
+        { yPercent: 26, opacity: 0.3 },
+        {
+          yPercent: 0,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '#reveal',
+            start: 'top bottom',
+            end: 'bottom bottom',
+            scrub: true,
+          },
+        }
+      );
+    }, pageRef);
+
+    // Lightweight scroll probe for header state (scroll strip + dark/light contrast)
+    const onScrollProbe = () => {
+      const y = window.scrollY;
+      setIsScrolled((prev) => {
+        const next = y > 24;
+        return prev === next ? prev : next;
+      });
+
       const probeY = 48;
       const portfolioEl = rangeRef.current;
       const onPortfolio = portfolioEl ? portfolioEl.getBoundingClientRect().top <= probeY : false;
@@ -150,20 +431,81 @@ export default function App() {
           break;
         }
       }
-      setHeaderLight(!onDark);
+      setHeaderLight((prev) => (prev === !onDark ? prev : !onDark));
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    onScroll();
+    window.addEventListener('scroll', onScrollProbe, { passive: true });
+    window.addEventListener('resize', onScrollProbe);
+    onScrollProbe();
+
+    // Pointer drag-scroll for desktop horizontal tracks
+    const attachDragScroll = (el) => {
+      if (!el) return () => {};
+      let isDown = false;
+      let startX = 0;
+      let startLeft = 0;
+      const onDown = (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        isDown = true;
+        startX = e.clientX;
+        startLeft = el.scrollLeft;
+        el.classList.add('is-dragging');
+      };
+      const onMove = (e) => {
+        if (!isDown) return;
+        el.scrollLeft = startLeft - (e.clientX - startX);
+      };
+      const onUp = () => {
+        if (!isDown) return;
+        isDown = false;
+        el.classList.remove('is-dragging');
+      };
+      el.addEventListener('pointerdown', onDown);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+      return () => {
+        el.removeEventListener('pointerdown', onDown);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+    };
+
+    const detachProdDrag = attachDragScroll(productTrackRef.current);
+    const detachNewsDrag = attachDragScroll(newsTrackRef.current);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      detachProdDrag();
+      detachNewsDrag();
+      ctx.revert();
+      gsap.ticker.remove(tickerTick);
       lenis.destroy();
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', onScrollProbe);
+      window.removeEventListener('resize', onScrollProbe);
     };
   }, []);
+
+  // Stagger mobile/fullscreen menu links on open
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const tween = gsap.fromTo(
+      '.mm-links a',
+      { y: 24, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.45, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' }
+    );
+    return () => tween.kill();
+  }, [drawerOpen]);
+
+  // Subtle FAQ list stagger on category switch
+  useEffect(() => {
+    const tween = gsap.fromTo(
+      '.faq-item',
+      { y: 10, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.35, stagger: 0.045, ease: 'power2.out', clearProps: 'transform,opacity' }
+    );
+    return () => tween.kill();
+  }, [activeFaqCat]);
 
   // Close drawer/modal on Escape
   useEffect(() => {
@@ -196,17 +538,11 @@ export default function App() {
     el.scrollBy({ left: step, behavior: 'smooth' });
   };
 
-  // Hero stays visible until the blue liquid wave rises across it; ring & statement reveal while scrolling
-  const heroOpacity = Math.max(0, 1 - Math.max(0, flowProgress - 0.08) * 3.85);
-  const ringOpacity = Math.min(1, Math.max(0, (flowProgress - 0.25) / 0.13));
-  const ringDraw = Math.min(1, Math.max(0, (flowProgress - 0.24) / 0.26));
-  const ringRotate = flowProgress * 92;
-  const textReveal = Math.min(1, Math.max(0, (flowProgress - 0.30) / 0.38));
   const activeForm = DOSAGE_FORMS[activeFormIdx];
   const illuminatedTicks = Math.round(((activeFormIdx + 1) / DOSAGE_FORMS.length) * 60);
 
   return (
-    <div className="page">
+    <div ref={pageRef} className="page">
       {/* Top Announcement Strip */}
       <div className={`nv-recall ${isScrolled ? 'is-hidden' : ''}`}>
         <div className="nv-recall-left">
@@ -323,42 +659,89 @@ export default function App() {
         <section id="flow" ref={flowRef} className="flow">
           <div className="flow-pin">
             <div className="ring-stage">
-              <OceanShaderCanvas progress={flowProgress} />
+              <OceanShaderCanvas progressRef={flowProgressRef} />
 
-              <div className="ring-wrap" style={{ opacity: ringOpacity }}>
+              <div ref={ringWrapRef} className="ring-wrap" style={{ opacity: 0 }}>
                 <svg className="ring-svg" viewBox="0 0 500 500" fill="none" aria-hidden="true">
-                  <g transform={`rotate(${ringRotate} 250 250)`}>
+                  <g ref={ringGroupRef} transform="rotate(0 250 250)">
                     <circle
+                      ref={ringArcOuterRef}
                       cx="250"
                       cy="250"
                       r="224"
                       stroke="rgba(255,255,255,0.22)"
                       strokeWidth="1"
                       strokeDasharray="340 130"
-                      strokeDashoffset={Math.round((1 - ringDraw) * 340)}
+                      strokeDashoffset="340"
                     />
                     <circle
+                      ref={ringArcInnerRef}
                       cx="250"
                       cy="250"
                       r="224"
                       stroke="rgba(255,255,255,0.75)"
                       strokeWidth="1.5"
                       strokeDasharray="115 1295"
-                      strokeDashoffset={40 + Math.round((1 - ringDraw) * 180)}
+                      strokeDashoffset="220"
                     />
-                    <circle cx="250" cy="26" r="4.5" fill="#ffffff" fillOpacity={ringDraw} />
-                    <circle cx="444" cy="362" r="4.5" fill="#ffffff" fillOpacity={ringDraw} />
-                    <circle cx="56" cy="362" r="4.5" fill="#ffffff" fillOpacity={ringDraw} />
+                    <circle
+                      ref={(el) => {
+                        ringDotRefs.current[0] = el;
+                      }}
+                      cx="250"
+                      cy="26"
+                      r="4.5"
+                      fill="#ffffff"
+                      fillOpacity="0"
+                    />
+                    <circle
+                      ref={(el) => {
+                        ringDotRefs.current[1] = el;
+                      }}
+                      cx="444"
+                      cy="362"
+                      r="4.5"
+                      fill="#ffffff"
+                      fillOpacity="0"
+                    />
+                    <circle
+                      ref={(el) => {
+                        ringDotRefs.current[2] = el;
+                      }}
+                      cx="56"
+                      cy="362"
+                      r="4.5"
+                      fill="#ffffff"
+                      fillOpacity="0"
+                    />
                   </g>
                 </svg>
 
-                <span className="ring-node is-top" style={{ opacity: ringDraw }}>
+                <span
+                  ref={(el) => {
+                    ringNodeRefs.current[0] = el;
+                  }}
+                  className="ring-node is-top"
+                  style={{ opacity: 0 }}
+                >
                   01 CLINICAL FORMULATION
                 </span>
-                <span className="ring-node is-br" style={{ opacity: ringDraw }}>
+                <span
+                  ref={(el) => {
+                    ringNodeRefs.current[1] = el;
+                  }}
+                  className="ring-node is-br"
+                  style={{ opacity: 0 }}
+                >
                   02 GMP PRODUCTION
                 </span>
-                <span className="ring-node is-bl" style={{ opacity: ringDraw }}>
+                <span
+                  ref={(el) => {
+                    ringNodeRefs.current[2] = el;
+                  }}
+                  className="ring-node is-bl"
+                  style={{ opacity: 0 }}
+                >
                   03 GLOBAL SUPPLY
                 </span>
 
@@ -369,12 +752,15 @@ export default function App() {
                       <span key={lineIdx} className="ring-line">
                         {line.map((word, wIdx) => {
                           const idx = wordIndex++;
-                          const wordStart = (idx / STATEMENT_WORD_COUNT) * 0.78;
-                          const wp = Math.min(1, Math.max(0, (textReveal - wordStart) / 0.24));
-                          const wordOpacity = 0.28 + wp * 0.72;
                           return (
                             <React.Fragment key={`${lineIdx}-${wIdx}`}>
-                              <span className="ring-word" style={{ opacity: wordOpacity }}>
+                              <span
+                                ref={(el) => {
+                                  ringWordRefs.current[idx] = el;
+                                }}
+                                className="ring-word"
+                                style={{ opacity: 0.28 }}
+                              >
                                 {word}
                               </span>
                               {wIdx < line.length - 1 ? ' ' : ''}
@@ -388,13 +774,7 @@ export default function App() {
               </div>
             </div>
 
-            <div
-              className="hero-stage"
-              style={{
-                opacity: heroOpacity,
-                pointerEvents: heroOpacity > 0.08 ? 'auto' : 'none',
-              }}
-            >
+            <div ref={heroStageRef} className="hero-stage">
               <div className="hero-media">
                 <img
                   src="/images/hero-portrait.jpg"
@@ -428,7 +808,7 @@ export default function App() {
         {/* SECTION 2: CONSUMER HEALTHCARE PRODUCT CAROUSEL */}
         <section id="portfolio" ref={rangeRef} className="range">
           <PortfolioWaveCap />
-          <div className="range-head" style={{ opacity: rangeReveal }}>
+          <div ref={rangeHeadRef} className="range-head">
             <div>
               <p className="kicker">PORTFOLIO · EVERYDAY CARE</p>
               <h2 className="section-h2">
@@ -709,6 +1089,9 @@ export default function App() {
                   return (
                     <line
                       key={i}
+                      ref={(el) => {
+                        dialTickRefs.current[i] = el;
+                      }}
                       x1={x1}
                       y1={y1}
                       x2={x2}
@@ -720,7 +1103,10 @@ export default function App() {
                   );
                 })}
               </svg>
-              <DosageFormsCanvas activeIndex={activeFormIdx} />
+              <DosageFormsCanvas
+                activeIndex={activeFormIdx}
+                scrollProgressRef={formsProgressRef}
+              />
             </div>
 
             <div className="forms-detail">
