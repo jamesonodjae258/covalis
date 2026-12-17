@@ -856,10 +856,7 @@ export default function App() {
                   </div>
 
                   <div className="product-footer">
-                    <div>
-                      <h3 className="product-title">{item.name}</h3>
-                      <p className="product-sub">{item.subtitle}</p>
-                    </div>
+                    <h3 className="product-title">{item.name}</h3>
 
                     <div className="dose-list">
                       {item.doses.map((d) => (
