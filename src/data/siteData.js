@@ -6,12 +6,12 @@ export const RECALL_NOTICE = {
 };
 
 export const NAV_LINKS = [
-  { label: 'Portfolio', href: '#portfolio' },
-  { label: 'About', href: '#glance' },
-  { label: 'Patients', href: '#support' },
-  { label: 'Partners', href: '#partners' },
-  { label: 'Careers', href: '#contact' },
-  { label: 'News', href: '#news' },
+  { label: 'Portfolio', href: '/portfolio' },
+  { label: 'About', href: '/about' },
+  { label: 'Patients', href: '/#support' },
+  { label: 'Partners', href: '/#partners' },
+  { label: 'Careers', href: '/about#careers' },
+  { label: 'News', href: '/#news' },
 ];
 
 export const CONSUMER_PRODUCTS = [
@@ -113,6 +113,473 @@ export const CONSUMER_PRODUCTS = [
     tag: 'TOPICAL CARE',
     image: '/images/pack-pain.jpg',
     doses: [{ active: 'DICLOFENAC', strength: '23.2 mg/g' }],
+  },
+];
+
+export const PORTFOLIO_HERO_SLIDES = [
+  {
+    id: 'slide-1',
+    phrase: 'North America & Europe.',
+    image: '/images/hero-portrait.jpg',
+    alt: 'Clinician inspecting translucent blue softgel capsule',
+    targetTab: 'PHARMACY',
+  },
+  {
+    id: 'slide-2',
+    phrase: 'everyday health.',
+    image: '/images/pack-pain.jpg',
+    alt: 'Everyday consumer pain relief packaging',
+    targetTab: 'GROCERY',
+  },
+  {
+    id: 'slide-3',
+    phrase: 'pharmacies nationwide.',
+    image: '/images/pack-cold.jpg',
+    alt: 'Day and night cold and sinus pharmacy packaging',
+    targetTab: 'PHARMACY',
+  },
+  {
+    id: 'slide-4',
+    phrase: 'pain relief.',
+    image: '/images/news-tablets.jpg',
+    alt: 'Precision solid-oral tablet production line',
+    targetTab: 'PHARMACY',
+  },
+  {
+    id: 'slide-5',
+    phrase: 'targeted skin care.',
+    image: '/images/pack-allergy.jpg',
+    alt: 'Allergy and dermatology healthcare packs',
+    targetTab: 'PHARMACY',
+  },
+  {
+    id: 'slide-6',
+    phrase: 'healthcare professionals.',
+    image: '/images/lab-microscope.jpg',
+    alt: 'Quality control scientist inspecting clinical formulations',
+    targetTab: 'PRESCRIPTION',
+  },
+];
+
+export const PORTFOLIO_NUMBERS = [
+  { value: '300+', label: 'REGISTERED PRODUCTS' },
+  { value: '10+', label: 'DOSAGE FORMS' },
+  { value: '18+', label: 'PRESCRIPTION MEDICINES' },
+  { value: '15+', label: 'CONSUMER HEALTH BRANDS' },
+];
+
+export const PHARMACY_HERO_PRODUCTS = [
+  {
+    id: 'covacare-ibuprofen-rapid',
+    name: 'CovaCare Ibuprofen Rapid',
+    brand: 'CovaCare',
+    packInfo: '24 Liquid Capsules',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-pain.jpg',
+    hoverImage: '/images/news-tablets.jpg',
+    doses: [{ active: 'IBUPROFEN', strength: '200 mg' }],
+  },
+  {
+    id: 'covacare-sinus-dual',
+    name: 'CovaCare Sinus Dual',
+    brand: 'CovaCare',
+    packInfo: '24 Day & Night Caplets',
+    tag: 'COLD & FLU',
+    image: '/images/pack-cold.jpg',
+    hoverImage: '/images/hero-portrait.jpg',
+    doses: [
+      { active: 'ACETAMINOPHEN', strength: '500 mg' },
+      { active: 'PHENYLEPHRINE', strength: '5 mg' },
+    ],
+  },
+  {
+    id: 'covacare-allergy-24',
+    name: 'CovaCare Allergy 24H',
+    brand: 'CovaCare',
+    packInfo: '30 Film Tablets',
+    tag: 'ALLERGY CARE',
+    image: '/images/pack-allergy.jpg',
+    hoverImage: '/images/news-sphere.jpg',
+    doses: [{ active: 'LORATADINE', strength: '10 mg' }],
+  },
+  {
+    id: 'covacare-osteo-xr',
+    name: 'CovaCare Osteo XR',
+    brand: 'CovaCare',
+    packInfo: '96 Bi-Layer Caplets',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-pain.jpg',
+    hoverImage: '/images/news-tablets.jpg',
+    doses: [{ active: 'ACETAMINOPHEN', strength: '650 mg' }],
+  },
+  {
+    id: 'covacare-double-400',
+    name: 'CovaCare Double Strength',
+    brand: 'CovaCare',
+    packInfo: '24 Coated Tablets',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-cold.jpg',
+    hoverImage: '/images/lab-microscope.jpg',
+    doses: [{ active: 'IBUPROFEN', strength: '400 mg' }],
+  },
+  {
+    id: 'covacare-chest-syrup',
+    name: 'CovaCare Chest Clear',
+    brand: 'CovaCare',
+    packInfo: '200 mL Oral Liquid',
+    tag: 'COLD & FLU',
+    image: '/images/pack-allergy.jpg',
+    hoverImage: '/images/news-sphere.jpg',
+    doses: [{ active: 'GUAIFENESIN', strength: '200 mg' }],
+  },
+];
+
+export const PHARMACY_BRAND_PRODUCTS = [
+  {
+    id: 'maxofen-dual',
+    name: 'Maxofen Dual Action',
+    brand: 'Maxofen',
+    packInfo: '30 Film-Coated Tablets',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-pain.jpg',
+    hoverImage: '/images/news-tablets.jpg',
+    doses: [
+      { active: 'ACETAMINOPHEN', strength: '500 mg' },
+      { active: 'IBUPROFEN', strength: '200 mg' },
+    ],
+  },
+  {
+    id: 'dermasooth-cream',
+    name: 'DermaSooth 1% Cream',
+    brand: 'DermaSooth',
+    packInfo: '30 g Dermal Tube',
+    tag: 'SKIN & TOPICAL',
+    image: '/images/pack-allergy.jpg',
+    hoverImage: '/images/lab-microscope.jpg',
+    doses: [{ active: 'HYDROCORTISONE', strength: '10 mg/g' }],
+  },
+  {
+    id: 'trimacorte-antifungal',
+    name: 'Trimacorte Anti-Fungal',
+    brand: 'Trimacorte',
+    packInfo: '30 g Topical Cream',
+    tag: 'SKIN & TOPICAL',
+    image: '/images/pack-cold.jpg',
+    hoverImage: '/images/news-sphere.jpg',
+    doses: [
+      { active: 'CLOTRIMAZOLE', strength: '10 mg/g' },
+      { active: 'HYDROCORTISONE', strength: '10 mg/g' },
+    ],
+  },
+  {
+    id: 'acidguard-omeprazole',
+    name: 'AcidGuard 24H',
+    brand: 'AcidGuard',
+    packInfo: '14 Enteric Capsules',
+    tag: 'FAMILY & WELLBEING',
+    image: '/images/pack-cold.jpg',
+    hoverImage: '/images/news-tablets.jpg',
+    doses: [{ active: 'OMEPRAZOLE', strength: '20 mg' }],
+  },
+  {
+    id: 'articgel-emulgel',
+    name: 'ArticGel Pro',
+    brand: 'ArticGel',
+    packInfo: '100 g Topical Emulgel',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-pain.jpg',
+    hoverImage: '/images/lab-microscope.jpg',
+    doses: [{ active: 'DICLOFENAC', strength: '23.2 mg/g' }],
+  },
+  {
+    id: 'cetrashield-tabs',
+    name: 'CetraShield 10',
+    brand: 'CetraShield',
+    packInfo: '30 Oral Tablets',
+    tag: 'ALLERGY CARE',
+    image: '/images/pack-allergy.jpg',
+    hoverImage: '/images/hero-portrait.jpg',
+    doses: [{ active: 'CETIRIZINE', strength: '10 mg' }],
+  },
+];
+
+export const GROCERY_PRODUCTS = [
+  {
+    id: 'valifen-200-caplets',
+    name: 'Valifen 200 Caplets',
+    brand: 'Valifen',
+    channelBadge: 'Grocery',
+    packInfo: '24 Coated Caplets',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-pain.jpg',
+    hoverImage: '/images/news-tablets.jpg',
+    doses: [{ active: 'IBUPROFEN', strength: '200 mg' }],
+  },
+  {
+    id: 'valifen-liquigel-mini',
+    name: 'Valifen LiquiGel Mini',
+    brand: 'Valifen',
+    channelBadge: 'Grocery',
+    packInfo: '20 Softgel Capsules',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-cold.jpg',
+    hoverImage: '/images/hero-portrait.jpg',
+    doses: [{ active: 'IBUPROFEN', strength: '200 mg' }],
+  },
+  {
+    id: 'valifen-sinus-pe',
+    name: 'Valifen Sinus & Flu PE',
+    brand: 'Valifen',
+    channelBadge: 'Grocery',
+    packInfo: '24 Day & Night Tablets',
+    tag: 'COLD & FLU',
+    image: '/images/pack-cold.jpg',
+    hoverImage: '/images/news-sphere.jpg',
+    doses: [
+      { active: 'ACETAMINOPHEN', strength: '500 mg' },
+      { active: 'PHENYLEPHRINE', strength: '5 mg' },
+    ],
+  },
+  {
+    id: 'valifen-pyraease-500',
+    name: 'Valifen PyraEase Rapid',
+    brand: 'Valifen',
+    channelBadge: 'Grocery',
+    packInfo: '20 Rapid Caplets',
+    tag: 'PAIN RELIEF',
+    image: '/images/pack-pain.jpg',
+    hoverImage: '/images/news-tablets.jpg',
+    doses: [{ active: 'ACETAMINOPHEN', strength: '500 mg' }],
+  },
+  {
+    id: 'valifen-allerclear',
+    name: 'Valifen AllerClear',
+    brand: 'Valifen',
+    channelBadge: 'Grocery',
+    packInfo: '10 Non-Drowsy Tablets',
+    tag: 'ALLERGY CARE',
+    image: '/images/pack-allergy.jpg',
+    hoverImage: '/images/lab-microscope.jpg',
+    doses: [{ active: 'LORATADINE', strength: '10 mg' }],
+  },
+  {
+    id: 'valifen-vapour-rub',
+    name: 'Valifen Vapour Balm',
+    brand: 'Valifen',
+    channelBadge: 'Grocery',
+    packInfo: '50 g Topical Jar',
+    tag: 'COLD & FLU',
+    image: '/images/pack-allergy.jpg',
+    hoverImage: '/images/news-sphere.jpg',
+    doses: [
+      { active: 'CAMPHOR', strength: '52.6 mg/g' },
+      { active: 'MENTHOL', strength: '28.2 mg/g' },
+    ],
+  },
+];
+
+export const ABOUT_FACTS = [
+  { value: '15+', label: 'YEARS SUPPLYING HEALTHCARE' },
+  { value: '4,200+', label: 'PHARMACIES RANGED' },
+  { value: '240+', label: 'HOSPITALS SUPPLIED' },
+  { value: '480M+', label: 'TABLETS PRODUCED A YEAR' },
+];
+
+export const HOW_WE_WORK = [
+  {
+    id: 'rd',
+    title: 'Research & development',
+    body: 'Our formulation specialists evaluate clinical gaps across community and hospital care, developing bioequivalent solid-oral, liquid-softgel, and topical dossiers engineered for stability and rapid onset.',
+  },
+  {
+    id: 'regulatory',
+    title: 'Regulatory affairs',
+    body: 'In-house regulatory teams manage full dossier compilation, FDA and EMA submissions, artwork compliance, and ongoing lifecycle variations across North American and European jurisdictions.',
+  },
+  {
+    id: 'manufacturing',
+    title: 'Manufacturing',
+    body: 'Every product is manufactured inside PIC/S GMP-certified facilities audited by our Quality Assurance group, using dual-qualified APIs and high-speed mono-polymer blister and bottle lines.',
+  },
+  {
+    id: 'supply',
+    title: 'Supply & distribution',
+    body: 'Rolling 90-day reserve inventory and direct EDI replenishment with national wholesalers keep over 4,200 community pharmacies, hospitals, and grocery retailers continuously stocked.',
+  },
+  {
+    id: 'safety',
+    title: 'Medicine safety',
+    body: 'Our 24/7 Pharmacovigilance and Medical Information desk monitors post-market safety, conducts stability pull-testing, and provides immediate batch traceability via GS1 2D serialization.',
+  },
+];
+
+export const ABOUT_MILESTONES = [
+  {
+    year: '2011',
+    title: 'Founded in Boston',
+    copy: 'Established with a focused mission to bring dependable, bioequivalent everyday medicines closer to community pharmacies.',
+  },
+  {
+    year: '2013',
+    title: 'First Regulatory Approval',
+    copy: 'Secured our inaugural solid-oral marketing authorization for rapid-release analgesics and scaled national distribution.',
+  },
+  {
+    year: '2015',
+    title: 'Entry into Major Grocery',
+    copy: 'Launched retail-exclusive over-the-counter lines across leading supermarket banners and regional pharmacy groups.',
+  },
+  {
+    year: '2017',
+    title: 'CovaCare & Valifen Launched',
+    copy: 'Introduced our flagship pharmacy and everyday consumer brands, expanding into sinus, allergy, and topical dermatology.',
+  },
+  {
+    year: '2019',
+    title: 'Dual FDA & EMA Harmonization',
+    copy: 'Opened European quality and regulatory hubs in Dublin and Zurich to unify global PIC/S GMP compliance.',
+  },
+  {
+    year: '2021',
+    title: 'Automated Softgel Campus',
+    copy: 'Commissioned dedicated high-speed liquid encapsulation suites, adding 45M+ annual softgel capacity.',
+  },
+  {
+    year: '2023',
+    title: 'Prescription Formulary Launch',
+    copy: 'Expanded into hospital and community prescription medicines with 18+ bioequivalent cardiovascular, GI, and NSAID therapies.',
+  },
+  {
+    year: '2025',
+    title: 'Mono-Polymer Packaging Shift',
+    copy: 'Transitioned high-volume solid-dose retail cartons to recyclable mono-polymer blister films across 4,200+ pharmacies.',
+  },
+  {
+    year: '2026',
+    title: 'A New Chapter in Supply',
+    copy: 'Operating dual-hub API buffering and full GS1 DataMatrix serialization across 65+ consumer and clinical formulations.',
+  },
+];
+
+export const ABOUT_PRINCIPLES = [
+  {
+    title: 'Novelty',
+    copy: 'We embrace an evolving world of formulation science, continuously adapting delivery formats and supply resilience.',
+  },
+  {
+    title: 'Optimism',
+    copy: 'We believe deeply in the positive impact of accessible healthcare and bring that conviction to every regulatory challenge.',
+  },
+  {
+    title: 'Velocity',
+    copy: 'We move with focus and urgency—shortening the distance from clinical dossier approval to the pharmacy shelf.',
+  },
+  {
+    title: 'Accountability',
+    copy: 'Every batch, dossier, and safety check carries uncompromising ownership from formulation lab to patient.',
+  },
+  {
+    title: 'Positive-sum',
+    copy: 'We build partnerships with pharmacies, hospitals, and manufacturers where clinical quality and commercial value grow together.',
+  },
+  {
+    title: 'Human-centred',
+    copy: 'Behind every pack is a patient, pharmacist, or clinician relying on clear dosing, safe excipients, and uninterrupted supply.',
+  },
+  {
+    title: 'Ambition',
+    copy: 'We set rigorous benchmarks across bioequivalence, packaging sustainability, and on-time wholesale fulfillment.',
+  },
+  {
+    title: 'Resilience',
+    copy: 'Dual-qualified active ingredients and regional reserve stock protect hospital formularies against global supply shocks.',
+  },
+  {
+    title: 'Merit',
+    copy: 'Decisions are grounded in analytical data, audited GMP performance, and clinical evidence.',
+  },
+];
+
+export const TEAM_MEMBERS = [
+  {
+    id: 'elena-vance',
+    initials: 'EV',
+    name: 'Dr. Elena Vance',
+    role: 'FOUNDER & CHIEF EXECUTIVE OFFICER',
+    team: 'Executive Leadership',
+    office: 'Boston, MA',
+    linkedin: '@elenavance',
+    bio: 'Dr. Elena Vance founded Covalis Pharmaceuticals in 2011 after fifteen years leading clinical formulation and regulatory strategy in North America. She oversees corporate vision, strategic partnerships, and long-term therapeutic portfolio expansion.',
+  },
+  {
+    id: 'marcus-thorne',
+    initials: 'MT',
+    name: 'Marcus Thorne',
+    role: 'VP, REGULATORY & QUALITY ASSURANCE',
+    team: 'Quality & Regulatory',
+    office: 'Dublin · Boston',
+    linkedin: '@marcusthorne',
+    bio: 'Marcus leads global quality systems, PIC/S GMP site audits, and FDA/EMA regulatory submissions. Under his stewardship, Covalis achieved full DSCSA and EU-FMD 2D serialization across all prescription lines.',
+  },
+  {
+    id: 'priya-nair',
+    initials: 'PN',
+    name: 'Dr. Priya Nair',
+    role: 'HEAD OF FORMULATION & R&D',
+    team: 'Formulation Science',
+    office: 'Zurich · Boston',
+    linkedin: '@priyanair',
+    bio: 'Dr. Priya Nair directs analytical R&D, pharmacokinetic bioequivalence studies, and liquid-softgel matrix engineering, bringing over 40 registered consumer and prescription formulations to market.',
+  },
+  {
+    id: 'daniel-sterling',
+    initials: 'DS',
+    name: 'Daniel Sterling',
+    role: 'DIRECTOR, COMMERCIAL & HOSPITAL SUPPLY',
+    team: 'Commercial Operations',
+    office: 'Boston, MA',
+    linkedin: '@danielsterling',
+    bio: 'Daniel manages national pharmacy banners, hospital group tenders, and wholesale EDI partnerships, ensuring 99.4% on-time fulfillment across 4,200+ retail and clinical sites.',
+  },
+  {
+    id: 'claire-beaumont',
+    initials: 'CB',
+    name: 'Claire Beaumont',
+    role: 'HEAD OF PHARMACOVIGILANCE',
+    team: 'Medical & Safety',
+    office: 'Dublin, Ireland',
+    linkedin: '@clairebeaumont',
+    bio: 'Claire oversees Covalis’s 24/7 Medical Information and Pharmacovigilance desk, leading post-market safety surveillance, CMI clarity reviews, and clinician support.',
+  },
+  {
+    id: 'kenji-takahashi',
+    initials: 'KT',
+    name: 'Kenji Takahashi',
+    role: 'DIRECTOR, MANUFACTURING & TECH TRANSFER',
+    team: 'Technical Operations',
+    office: 'Boston, MA',
+    linkedin: '@kenjitakahashi',
+    bio: 'Kenji leads contract manufacturing partnerships, process validation, and mono-polymer packaging transitions across solid oral, topical emulgel, and liquid lines.',
+  },
+  {
+    id: 'amara-osei',
+    initials: 'AO',
+    name: 'Amara Osei',
+    role: 'HEAD OF RETAIL & PRIVATE LABEL',
+    team: 'Partnerships',
+    office: 'Boston, MA',
+    linkedin: '@amaraosei',
+    bio: 'Amara partners with national grocery and pharmacy chains to deliver turnkey private-label dossiers, regulatory artwork reviews, and seasonal category planning.',
+  },
+  {
+    id: 'lucas-meyer',
+    initials: 'LM',
+    name: 'Lucas Meyer',
+    role: 'DIRECTOR, SUPPLY CHAIN & LOGISTICS',
+    team: 'Global Supply',
+    office: 'Zurich, Switzerland',
+    linkedin: '@lucasmeyer',
+    bio: 'Lucas architects Covalis’s dual-source API buffering strategy and temperature-controlled distribution hubs across North America and Europe.',
   },
 ];
 

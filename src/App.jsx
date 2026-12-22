@@ -30,6 +30,14 @@ import {
   RevealLiquidCanvas,
 } from './components/OceanShaderCanvas.jsx';
 import { DosageFormsCanvas } from './components/DosageFormsCanvas.jsx';
+import PortfolioPage from './pages/PortfolioPage.jsx';
+import AboutPage from './pages/AboutPage.jsx';
+
+const normalizeRoute = (pathname) => {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/portfolio' || clean === '/about') return clean;
+  return '/';
+};
 
 const STATEMENT_LINES = [
   ['We', 'unite', 'formulation', 'science,'],
@@ -39,10 +47,13 @@ const STATEMENT_LINES = [
 const STATEMENT_WORD_COUNT = STATEMENT_LINES.reduce((acc, line) => acc + line.length, 0);
 
 export default function App() {
+  const [route, setRoute] = useState(() => normalizeRoute(window.location.pathname));
   const [isScrolled, setIsScrolled] = useState(false);
   const [headerLight, setHeaderLight] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [modalMode, setModalMode] = useState(null); // 'contact' | 'recall' | null
+  const [enquiryType, setEnquiryType] = useState('Retail & Grocery Partnership');
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
 
   const [activeProductIdx, setActiveProductIdx] = useState(0);
@@ -92,6 +103,13 @@ export default function App() {
     showToast(`COPIED: ${val}`);
   };
 
+  const openContact = (defaultType = 'Retail & Grocery Partnership') => {
+    setDrawerOpen(false);
+    setEnquirySent(false);
+    setEnquiryType(defaultType);
+    setModalMode('contact');
+  };
+
   const scrollToSection = (selector) => {
     setDrawerOpen(false);
     const el = document.querySelector(selector);
@@ -102,6 +120,58 @@ export default function App() {
       el.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  const navigateTo = (href) => {
+    setDrawerOpen(false);
+    if (href.startsWith('#')) {
+      if (route !== '/') {
+        window.history.pushState({}, '', `/${href}`);
+        setRoute('/');
+        setTimeout(() => scrollToSection(href), 120);
+      } else {
+        scrollToSection(href);
+      }
+      return;
+    }
+
+    const [rawPath, hash] = href.split('#');
+    const targetRoute = normalizeRoute(rawPath);
+    const nextUrl = hash ? `${targetRoute === '/' ? '' : targetRoute}#${hash}` || `/#${hash}` : targetRoute;
+
+    if (targetRoute !== route) {
+      window.history.pushState({}, '', nextUrl);
+      setRoute(targetRoute);
+      if (hash) {
+        setTimeout(() => scrollToSection(`#${hash}`), 120);
+      } else {
+        window.scrollTo(0, 0);
+      }
+    } else if (hash) {
+      scrollToSection(`#${hash}`);
+    } else if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { duration: 0.9 });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(normalizeRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (route === '/portfolio') {
+      document.title = 'Portfolio — Covalis Pharmaceuticals';
+    } else if (route === '/about') {
+      document.title = 'About — Covalis Pharmaceuticals';
+    } else {
+      document.title = 'Covalis Pharmaceuticals — Precision Care, Delivered Daily';
+    }
+  }, [route]);
 
   // Lenis + GSAP ScrollTrigger choreography across all sections (zero scroll setState on #flow)
   useEffect(() => {
@@ -188,52 +258,177 @@ export default function App() {
     };
 
     const ctx = gsap.context(() => {
-      // 1. Section 1 (#flow): scrub liquid wave, orbital ring, and statement words
-      if (flowRef.current) {
-        ScrollTrigger.create({
-          trigger: flowRef.current,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: true,
-          onUpdate: (self) => applyFlowProgress(self.progress),
-        });
-        applyFlowProgress(0);
-      }
+      if (route === '/') {
+        // 1. Section 1 (#flow): scrub liquid wave, orbital ring, and statement words
+        if (flowRef.current) {
+          ScrollTrigger.create({
+            trigger: flowRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+            onUpdate: (self) => applyFlowProgress(self.progress),
+          });
+          applyFlowProgress(0);
+        }
 
-      // 2. Section 2 (#portfolio): soft emerge below white wave + card stagger
-      if (rangeHeadRef.current && rangeRef.current) {
+        // 2. Section 2 (#portfolio): soft emerge below white wave + card stagger
+        if (rangeHeadRef.current && rangeRef.current) {
+          gsap.fromTo(
+            rangeHeadRef.current,
+            { opacity: 0.55, y: 18 },
+            {
+              opacity: 1,
+              y: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: rangeRef.current,
+                start: 'top 92%',
+                end: 'top 42%',
+                scrub: true,
+              },
+            }
+          );
+        }
+
+        gsap.from('.product-card', {
+          y: 34,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.07,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '#portfolio .track-viewport',
+            start: 'top 85%',
+            once: true,
+          },
+        });
+
+        // 4. Section 3 (#glance): count-up numbers + parallax lab photo
+        gsap.from('.fig-cell', {
+          y: 24,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.07,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.fig-grid',
+            start: 'top 84%',
+            once: true,
+            onEnter: () => {
+              document.querySelectorAll('.fig-num').forEach(animateCounter);
+            },
+          },
+        });
+
         gsap.fromTo(
-          rangeHeadRef.current,
-          { opacity: 0.55, y: 18 },
+          '.fig-photo img',
+          { yPercent: -6, scale: 1.14 },
           {
-            opacity: 1,
-            y: 0,
+            yPercent: 6,
+            scale: 1.14,
             ease: 'none',
             scrollTrigger: {
-              trigger: rangeRef.current,
-              start: 'top 92%',
-              end: 'top 42%',
+              trigger: '.fig-photo',
+              start: 'top bottom',
+              end: 'bottom top',
               scrub: true,
             },
           }
         );
+
+        // 5. Section 4 (#prescription): counter + row cascade
+        ScrollTrigger.create({
+          trigger: '.rx-count-num',
+          start: 'top 88%',
+          once: true,
+          onEnter: () => {
+            const el = document.querySelector('.rx-count-num');
+            if (el) animateCounter(el);
+          },
+        });
+
+        gsap.from('.rx-item', {
+          y: 18,
+          opacity: 0,
+          duration: 0.5,
+          stagger: 0.045,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.rx-table',
+            start: 'top 86%',
+            once: true,
+          },
+        });
+
+        // 6. Section 5 (.forms): continuous radial dial scrub + step switch on desktop
+        if (formsRef.current) {
+          ScrollTrigger.create({
+            trigger: formsRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+            onUpdate: (self) => {
+              if (window.innerWidth <= 991) return;
+              formsProgressRef.current = self.progress;
+              applyDialTicks(Math.max(0.05, self.progress));
+              const idx = Math.min(
+                DOSAGE_FORMS.length - 1,
+                Math.floor(Math.min(0.999, self.progress) * DOSAGE_FORMS.length)
+              );
+              setActiveFormIdx((prev) => (prev === idx ? prev : idx));
+            },
+          });
+        }
+
+        // 7. Section 6 (#partners): bento grid batch wave
+        ScrollTrigger.batch('.ptn-tile, .ptn-cta', {
+          start: 'top 88%',
+          once: true,
+          onEnter: (batch) =>
+            gsap.from(batch, {
+              y: 28,
+              opacity: 0,
+              duration: 0.65,
+              stagger: 0.06,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+            }),
+        });
+
+        // 8. Section 7 (#support) & Section 8 (#news)
+        gsap.from('.help-card', {
+          y: 30,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.12,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.help-grid',
+            start: 'top 85%',
+            once: true,
+          },
+        });
+
+        gsap.from('.news-card, .news-all-card', {
+          y: 30,
+          opacity: 0,
+          duration: 0.68,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '#news .track-viewport',
+            start: 'top 85%',
+            once: true,
+          },
+        });
       }
 
-      gsap.from('.product-card', {
-        y: 34,
-        opacity: 0,
-        duration: 0.72,
-        stagger: 0.07,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '#portfolio .track-viewport',
-          start: 'top 85%',
-          once: true,
-        },
-      });
-
-      // 3. Section headings masked reveal
+      // Section headings masked reveal across all pages
       gsap.utils.toArray('.section-h2, .ptn-h2, .news-h2, .pf-h2').forEach((el) => {
         if (el.closest('#portfolio')) return;
         gsap.from(el, {
@@ -251,130 +446,7 @@ export default function App() {
         });
       });
 
-      // 4. Section 3 (#glance): count-up numbers + parallax lab photo
-      gsap.from('.fig-cell', {
-        y: 24,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.07,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '.fig-grid',
-          start: 'top 84%',
-          once: true,
-          onEnter: () => {
-            document.querySelectorAll('.fig-num').forEach(animateCounter);
-          },
-        },
-      });
-
-      gsap.fromTo(
-        '.fig-photo img',
-        { yPercent: -6, scale: 1.14 },
-        {
-          yPercent: 6,
-          scale: 1.14,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.fig-photo',
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
-        }
-      );
-
-      // 5. Section 4 (#prescription): counter + row cascade
-      ScrollTrigger.create({
-        trigger: '.rx-count-num',
-        start: 'top 88%',
-        once: true,
-        onEnter: () => {
-          const el = document.querySelector('.rx-count-num');
-          if (el) animateCounter(el);
-        },
-      });
-
-      gsap.from('.rx-item', {
-        y: 18,
-        opacity: 0,
-        duration: 0.5,
-        stagger: 0.045,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '.rx-table',
-          start: 'top 86%',
-          once: true,
-        },
-      });
-
-      // 6. Section 5 (.forms): continuous radial dial scrub + step switch on desktop
-      if (formsRef.current) {
-        ScrollTrigger.create({
-          trigger: formsRef.current,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: true,
-          onUpdate: (self) => {
-            if (window.innerWidth <= 991) return;
-            formsProgressRef.current = self.progress;
-            applyDialTicks(Math.max(0.05, self.progress));
-            const idx = Math.min(
-              DOSAGE_FORMS.length - 1,
-              Math.floor(Math.min(0.999, self.progress) * DOSAGE_FORMS.length)
-            );
-            setActiveFormIdx((prev) => (prev === idx ? prev : idx));
-          },
-        });
-      }
-
-      // 7. Section 6 (#partners): bento grid batch wave
-      ScrollTrigger.batch('.ptn-tile, .ptn-cta', {
-        start: 'top 88%',
-        once: true,
-        onEnter: (batch) =>
-          gsap.from(batch, {
-            y: 28,
-            opacity: 0,
-            duration: 0.65,
-            stagger: 0.06,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          }),
-      });
-
-      // 8. Section 7 (#support) & Section 8 (#news)
-      gsap.from('.help-card', {
-        y: 30,
-        opacity: 0,
-        duration: 0.72,
-        stagger: 0.12,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '.help-grid',
-          start: 'top 85%',
-          once: true,
-        },
-      });
-
-      gsap.from('.news-card, .news-all-card', {
-        y: 30,
-        opacity: 0,
-        duration: 0.68,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-        scrollTrigger: {
-          trigger: '#news .track-viewport',
-          start: 'top 85%',
-          once: true,
-        },
-      });
-
-      // 9. Section 10 (#contact) parallax + Section 11 (#reveal) outro slide-up
+      // Pre-footer (#contact) parallax + Section 11 (#reveal) outro slide-up
       gsap.fromTo(
         '.pf-bg img',
         { yPercent: -7, scale: 1.14 },
@@ -419,7 +491,16 @@ export default function App() {
       const probeY = 48;
       const portfolioEl = rangeRef.current;
       const onPortfolio = portfolioEl ? portfolioEl.getBoundingClientRect().top <= probeY : false;
-      const darkSections = ['#flow', '#contact', '#footer', '#reveal'];
+      const darkSections = [
+        '#flow',
+        '.tx',
+        '.ab-hero',
+        '#quote',
+        '#principles',
+        '#contact',
+        '#footer',
+        '#reveal',
+      ];
       let onDark = false;
       for (const sel of darkSections) {
         if (sel === '#flow' && onPortfolio) continue;
@@ -484,7 +565,7 @@ export default function App() {
       window.removeEventListener('scroll', onScrollProbe);
       window.removeEventListener('resize', onScrollProbe);
     };
-  }, []);
+  }, [route]);
 
   // Stagger mobile/fullscreen menu links on open
   useEffect(() => {
@@ -513,6 +594,7 @@ export default function App() {
       if (e.key === 'Escape') {
         setDrawerOpen(false);
         setModalMode(null);
+        setSelectedProduct(null);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -563,39 +645,42 @@ export default function App() {
       {/* Fixed Header */}
       <header className={`top ${isScrolled ? 'is-scrolled' : ''} ${headerLight ? 'is-light' : ''}`}>
         <a
-          href="#flow"
+          href="/"
           className="top-brand"
           onClick={(e) => {
             e.preventDefault();
-            scrollToSection('#flow');
+            navigateTo('/');
           }}
         >
           <CovalisWordmark compact />
         </a>
 
         <nav className="top-nav" aria-label="Primary navigation">
-          {NAV_LINKS.map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection(item.href);
-              }}
-            >
-              {item.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((item) => {
+            const isActive =
+              (item.href === '/portfolio' && route === '/portfolio') ||
+              (item.href === '/about' && route === '/about');
+            return (
+              <a
+                key={item.label}
+                href={item.href}
+                className={isActive ? 'is-active' : ''}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo(item.href);
+                }}
+              >
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="top-actions">
           <button
             type="button"
             className="btn-contact-nav"
-            onClick={() => {
-              setEnquirySent(false);
-              setModalMode('contact');
-            }}
+            onClick={() => openContact()}
           >
             Contact Us
           </button>
@@ -628,7 +713,7 @@ export default function App() {
                 href={item.href}
                 onClick={(e) => {
                   e.preventDefault();
-                  scrollToSection(item.href);
+                  navigateTo(item.href);
                 }}
               >
                 <span>{item.label}</span>
@@ -655,7 +740,21 @@ export default function App() {
       </div>
 
       <main>
-        {/* SECTION 1: HERO + SCROLL OCEAN & SYSTEM RING */}
+        {route === '/portfolio' ? (
+          <PortfolioPage
+            onSelectProduct={setSelectedProduct}
+            showToast={showToast}
+            copyValue={copyValue}
+            scrollToSelector={scrollToSection}
+          />
+        ) : route === '/about' ? (
+          <AboutPage
+            onNavigate={navigateTo}
+            showToast={showToast}
+          />
+        ) : (
+          <>
+            {/* SECTION 1: HERO + SCROLL OCEAN & SYSTEM RING */}
         <section id="flow" ref={flowRef} className="flow">
           <div className="flow-pin">
             <div className="ring-stage">
@@ -793,7 +892,7 @@ export default function App() {
                 <button
                   type="button"
                   className="about-cta-card"
-                  onClick={() => scrollToSection('#glance')}
+                  onClick={() => navigateTo('/about')}
                 >
                   <span>Explore Covalis</span>
                   <span className="about-arrow">
@@ -827,9 +926,9 @@ export default function App() {
               <button
                 type="button"
                 className="btn-cobalt"
-                onClick={() => scrollToSection('#prescription')}
+                onClick={() => navigateTo('/portfolio')}
               >
-                <span>View Therapies</span>
+                <span>Explore Full Portfolio</span>
                 <ArrowRightIcon size={16} />
               </button>
             </div>
@@ -1404,8 +1503,10 @@ export default function App() {
             </div>
           </div>
         </section>
+          </>
+        )}
 
-        {/* SECTION 10: PRE-FOOTER CONTACT CTA */}
+        {/* SECTION 10: PRE-FOOTER CONTACT CTA (SHARED ACROSS PAGES) */}
         <section id="contact" className="pf-cta">
           <div className="pf-bg">
             <img
@@ -1432,10 +1533,7 @@ export default function App() {
               <button
                 type="button"
                 className="about-cta-card"
-                onClick={() => {
-                  setEnquirySent(false);
-                  setModalMode('contact');
-                }}
+                onClick={() => openContact()}
               >
                 <span>Connect with Us</span>
                 <span className="about-arrow">
@@ -1463,17 +1561,17 @@ export default function App() {
                   href={item.href}
                   onClick={(e) => {
                     e.preventDefault();
-                    scrollToSection(item.href);
+                    navigateTo(item.href);
                   }}
                 >
                   {item.label}
                 </a>
               ))}
               <a
-                href="#faq"
+                href="/#faq"
                 onClick={(e) => {
                   e.preventDefault();
-                  scrollToSection('#faq');
+                  navigateTo('/#faq');
                 }}
               >
                 FAQ
@@ -1644,7 +1742,11 @@ export default function App() {
                 </div>
                 <div className="modal-field">
                   <label htmlFor="enq-type">ENQUIRY TYPE</label>
-                  <select id="enq-type" defaultValue="Retail & Grocery Partnership">
+                  <select
+                    id="enq-type"
+                    value={enquiryType}
+                    onChange={(e) => setEnquiryType(e.target.value)}
+                  >
                     <option>Retail &amp; Grocery Partnership</option>
                     <option>Hospital &amp; Pharmacy Trade Orders</option>
                     <option>Medical Information / Pharmacovigilance</option>
@@ -1661,6 +1763,82 @@ export default function App() {
                 </button>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {selectedProduct && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedProduct(null)}
+        >
+          <div className="modal-card pf-spec-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <p className="mono" style={{ fontSize: '0.72rem', color: 'var(--color-cobalt)', marginBottom: '0.35rem' }}>
+                  {selectedProduct.tag}
+                </p>
+                <h3 className="modal-title">{selectedProduct.name}</h3>
+              </div>
+              <button
+                type="button"
+                className="btn-square"
+                aria-label="Close product specification"
+                onClick={() => setSelectedProduct(null)}
+              >
+                <span style={{ transform: 'rotate(45deg)', display: 'inline-flex' }}>
+                  <PlusIcon size={16} />
+                </span>
+              </button>
+            </div>
+
+            <div className="pf-spec-body">
+              <div className="pf-spec-img">
+                <img src={selectedProduct.image} alt={`${selectedProduct.name} packaging`} />
+              </div>
+
+              <div className="pf-spec-meta">
+                <p className="pf-spec-sub">{selectedProduct.subtitle}</p>
+                <div className="dose-list">
+                  {selectedProduct.doses.map((d) => (
+                    <div key={`${selectedProduct.id}-${d.active}`} className="dose-chip">
+                      <span className="dose-active">{d.active}</span>
+                      <span className="dose-strength tabular">{d.strength}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="pf-spec-note">
+                  Manufactured under PIC/S GMP standards with full unit serialization. Contact our
+                  Medical Information desk on <strong>+1 (800) 555-0194</strong> for full pack
+                  artwork and wholesale distribution codes.
+                </p>
+                <div className="rx-pdf-links">
+                  <button
+                    type="button"
+                    className="rx-doc-btn"
+                    onClick={() =>
+                      showToast(`CONSUMER MEDICINE INFO (${selectedProduct.name.toUpperCase()}) REQUESTED`)
+                    }
+                  >
+                    Consumer Medicine Info ↗
+                  </button>
+                  <button
+                    type="button"
+                    className="rx-doc-btn"
+                    onClick={() => {
+                      const prodName = selectedProduct.name;
+                      setSelectedProduct(null);
+                      openContact('Hospital & Pharmacy Trade Orders');
+                      showToast(`ENQUIRY OPENED FOR ${prodName.toUpperCase()}`);
+                    }}
+                  >
+                    Trade Enquiry ↗
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
