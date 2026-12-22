@@ -2940,7 +2940,8 @@
 
   .flow-pin {
     height: 100vh;
-    height: 100svh;
+    height: 100dvh;
+    min-height: 100dvh;
   }
   .hero-media img {
     object-position: 46% 25%;

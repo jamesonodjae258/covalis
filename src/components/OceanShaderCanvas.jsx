@@ -232,6 +232,8 @@ function initQuadShader(canvas, fragSrc, getProgress) {
 
   resize();
   window.addEventListener('resize', resize);
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+  if (ro) ro.observe(canvas);
 
   let rafId = 0;
   const start = performance.now();
@@ -256,6 +258,7 @@ function initQuadShader(canvas, fragSrc, getProgress) {
   return () => {
     cancelAnimationFrame(rafId);
     window.removeEventListener('resize', resize);
+    if (ro) ro.disconnect();
     gl.deleteBuffer(buf);
     gl.deleteProgram(prog);
     gl.deleteShader(vs);
